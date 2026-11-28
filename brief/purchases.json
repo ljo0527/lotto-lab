@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2026-11-27T06:18:48.834Z",
+ "updated": "2026-11-28T21:14:21.730Z",
  "config": {
   "lottoGames": 5,
   "pensionTickets": 5
@@ -480,13 +480,56 @@
   {
    "kind": "lotto",
    "round": 1252,
-   "date": null,
+   "date": "20261128",
    "picks": [
     "1,17,19,42,43,44",
     "1,22,23,28,41,45",
     "2,27,28,34,39,40",
     "6,26,29,30,37,45",
     "13,14,24,25,31,38"
+   ],
+   "spend": 5000,
+   "status": "done",
+   "rule": "portfolio",
+   "result": [
+    {
+     "hit": 2,
+     "bonus": true,
+     "grade": 0
+    },
+    {
+     "hit": 2,
+     "bonus": false,
+     "grade": 0
+    },
+    {
+     "hit": 1,
+     "bonus": false,
+     "grade": 0
+    },
+    {
+     "hit": 0,
+     "bonus": false,
+     "grade": 0
+    },
+    {
+     "hit": 0,
+     "bonus": false,
+     "grade": 0
+    }
+   ],
+   "return": 0
+  },
+  {
+   "kind": "lotto",
+   "round": 1253,
+   "date": null,
+   "picks": [
+    "2,24,29,30,41,42",
+    "3,21,23,30,44,45",
+    "7,22,25,26,43,45",
+    "1,27,28,31,38,44",
+    "13,14,18,36,39,40"
    ],
    "spend": 5000,
    "status": "pending",

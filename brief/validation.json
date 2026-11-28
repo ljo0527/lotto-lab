@@ -1,53 +1,53 @@
 {
- "generated": "2026-11-27T06:18:48.879Z",
+ "generated": "2026-11-28T21:14:21.756Z",
  "window": 300,
  "lotto": {
   "n": 300,
-  "from": 952,
-  "to": 1251,
+  "from": 953,
+  "to": 1252,
   "current": "portfolio",
   "pool": 3000,
   "calib": {
    "ready": true,
    "n": 300,
    "nOOS": 240,
-   "a": 0.9984819990503291,
-   "b": 0.03328571804971652,
-   "r2": 0.3783957179500096,
-   "mae": 0.029032996060049564,
-   "maeNaive": 0.03818824479166668,
-   "corr": 0.6279701619993926,
+   "a": 0.9986400050955178,
+   "b": 0.0333629811808486,
+   "r2": 0.3784054370297397,
+   "mae": 0.029074877500323337,
+   "maeNaive": 0.03820765104166665,
+   "corr": 0.6281228490207871,
    "tiers": {
     "b1": {
-     "a": 0.9851018436058226,
-     "b": 0.08126426734635046,
-     "se": 0.025669639243984993,
-     "t": 3.165773643094443,
-     "r2oos": -0.0018172660119946116,
+     "a": 0.9866710332254902,
+     "b": 0.08251957435932178,
+     "se": 0.025690562644039027,
+     "t": 3.2120578868858978,
+     "r2oos": -0.001186031460598036,
      "n": 300
     },
     "b2": {
-     "a": 1.0252596852653888,
-     "b": 0.06266472044826614,
-     "se": 0.02761808272845914,
-     "t": 2.26897431890495,
-     "r2oos": -0.004014473762257165,
+     "a": 1.0245730475027326,
+     "b": 0.06214721013732844,
+     "se": 0.027664720771917693,
+     "t": 2.2464427040381962,
+     "r2oos": -0.004154849121021709,
      "n": 300
     },
     "b3": {
-     "a": 1.0030414084793378,
-     "b": 0.05130807315392156,
-     "se": 0.007630995099330213,
-     "t": 6.723641214030522,
-     "r2oos": 0.10481535066620451,
+     "a": 1.0034058240644896,
+     "b": 0.05125919377999257,
+     "se": 0.007655502463363175,
+     "t": 6.6957321253964635,
+     "r2oos": 0.10415905547839488,
      "n": 300
     },
     "b45": {
-     "a": 0.9984819990503291,
-     "b": 0.033285718049716605,
-     "se": 0.0023895872715424256,
-     "t": 13.929484160765307,
-     "r2oos": 0.3783957179500096,
+     "a": 0.9986400050955178,
+     "b": 0.03336298118084865,
+     "se": 0.0023941726192778447,
+     "t": 13.93507757636621,
+     "r2oos": 0.3784054370297397,
      "n": 300
     }
    }
@@ -56,22 +56,22 @@
    "ready": true,
    "n": 300,
    "nOOS": 240,
-   "a": 1.0079706945273115,
-   "b": 0.03320223517657929,
-   "gamma": -0.011860944480813984,
-   "se": 0.002887038091543507,
-   "t": -4.108343605010327,
-   "p": 0.00003987257663281106,
-   "pBonf": 0.00011961772989843317,
-   "r2Base": 0.37839571795000926,
-   "r2": 0.3891967686621377,
-   "dR2": 0.010801050712128446,
-   "kappa": -0.3572333132915293,
+   "a": 1.008085741256807,
+   "b": 0.03327038444270401,
+   "gamma": -0.011807667253185494,
+   "se": 0.0028880727416800167,
+   "t": -4.088424464792696,
+   "p": 0.00004345445860497431,
+   "pBonf": 0.00013036337581492292,
+   "r2Base": 0.3784054370297393,
+   "r2": 0.3892029522354771,
+   "dR2": 0.010797515205737795,
+   "kappa": -0.3549002348776538,
    "carryMean": 0.8,
    "adoptCarry": true
   },
-  "sdWeek": 1979927.3760308258,
-  "chanceMean": 2724.54,
+  "sdWeek": 1977723.4977669772,
+  "chanceMean": 2722.7,
   "portfolio": {
    "n": 5,
    "maxOv": 1,
@@ -93,7 +93,7 @@
    }
   ],
   "weeklyRule": {
-   "round": 1252,
+   "round": 1253,
    "rule": "portfolio",
    "table": "portfolio",
    "ok": true,
@@ -107,283 +107,283 @@
   },
   "per": {
    "portfolio": {
-    "zGain": 1.8475,
-    "vsRandomMean": 1.866,
+    "zGain": 1.8481,
+    "vsRandomMean": 1.865,
     "p": 0,
-    "payoutGain": 0.0615,
-    "hitsPerGame": 0.8113,
+    "payoutGain": 0.0617,
+    "hitsPerGame": 0.8127,
     "weeksForZ": 1,
-    "weeksForMoney": 1096092409,
-    "pAnyTheory": 0.117596,
+    "weeksForMoney": 1089371954,
+    "pAnyTheory": 0.117595,
     "anyHitRate": 0.12,
     "anyHitCI": [
      0.088,
      0.1617
     ],
     "anyVsRandom": {
-     "mean": 0.02,
-     "p": 0.423,
+     "mean": 0.0167,
+     "p": 0.5082,
      "ci": [
-      -0.0289,
-      0.0689
+      -0.0327,
+      0.066
      ]
     },
-    "weeksForAny": 91500,
+    "weeksForAny": 90891,
     "ev5Model": 2664,
-    "evVsRandomPct": 0.0616,
+    "evVsRandomPct": 0.0617,
     "ev5CarryModel": 2662.8,
     "fixedMean": 900,
-    "u": -1.8029,
-    "carry": 0.7973,
+    "u": -1.8031,
+    "carry": 0.798,
     "ovMax": 1,
     "degraded": 0
    },
    "portfolio_carry": {
-    "zGain": 1.7775,
-    "vsRandomMean": 1.796,
+    "zGain": 1.7776,
+    "vsRandomMean": 1.7946,
     "p": 0,
-    "payoutGain": 0.0592,
-    "hitsPerGame": 0.772,
+    "payoutGain": 0.0593,
+    "hitsPerGame": 0.774,
     "weeksForZ": 1,
-    "weeksForMoney": 1184114115,
-    "pAnyTheory": 0.116024,
+    "weeksForMoney": 1177453921,
+    "pAnyTheory": 0.116023,
     "anyHitRate": 0.0833,
     "anyHitCI": [
      0.0571,
      0.1201
     ],
     "anyVsRandom": {
-     "mean": -0.0167,
-     "p": 0.4842,
+     "mean": -0.02,
+     "p": 0.4056,
      "ci": [
-      -0.0634,
-      0.03
+      -0.0671,
+      0.0271
      ]
     },
-    "weeksForAny": 233229,
+    "weeksForAny": 230758,
     "ev5Model": 2661.2,
-    "evVsRandomPct": 0.0605,
-    "ev5CarryModel": 2690.2,
+    "evVsRandomPct": 0.0606,
+    "ev5CarryModel": 2690,
     "fixedMean": 583.3,
-    "u": -1.7733,
-    "carry": 1.7287,
+    "u": -1.7736,
+    "carry": 1.7293,
     "ovMax": 1,
     "degraded": 0
    },
    "disjoint": {
-    "zGain": 1.5334,
-    "vsRandomMean": 1.5519,
+    "zGain": 1.5337,
+    "vsRandomMean": 1.5507,
     "p": 0,
-    "payoutGain": 0.051,
-    "hitsPerGame": 0.8087,
+    "payoutGain": 0.0512,
+    "hitsPerGame": 0.81,
     "weeksForZ": 1,
-    "weeksForMoney": 1591097776,
+    "weeksForMoney": 1581683900,
     "pAnyTheory": 0.118679,
-    "anyHitRate": 0.1367,
+    "anyHitRate": 0.1333,
     "anyHitCI": [
-     0.1024,
-     0.1802
+     0.0995,
+     0.1765
     ],
     "anyVsRandom": {
-     "mean": 0.0367,
-     "p": 0.1718,
+     "mean": 0.03,
+     "p": 0.2641,
      "ci": [
-      -0.0159,
-      0.0893
+      -0.0227,
+      0.0827
      ]
     },
-    "weeksForAny": 57986,
-    "ev5Model": 2634.6,
+    "weeksForAny": 57649,
+    "ev5Model": 2634.5,
     "evVsRandomPct": 0.0499,
-    "ev5CarryModel": 2633.6,
-    "fixedMean": 1283.3,
-    "u": -1.4801,
-    "carry": 0.8073,
+    "ev5CarryModel": 2633.5,
+    "fixedMean": 1266.7,
+    "u": -1.4802,
+    "carry": 0.808,
     "ovMax": 0,
     "degraded": 42
    },
    "weekly_v1": {
-    "zGain": 2.0732,
-    "vsRandomMean": 2.0918,
+    "zGain": 2.0738,
+    "vsRandomMean": 2.0907,
     "p": 0,
-    "payoutGain": 0.069,
-    "hitsPerGame": 0.7913,
+    "payoutGain": 0.0692,
+    "hitsPerGame": 0.7927,
     "weeksForZ": 1,
-    "weeksForMoney": 870374246,
-    "pAnyTheory": 0.113553,
-    "anyHitRate": 0.13,
+    "weeksForMoney": 865149718,
+    "pAnyTheory": 0.113556,
+    "anyHitRate": 0.1267,
     "anyHitCI": [
-     0.0966,
-     0.1728
+     0.0937,
+     0.1691
     ],
     "anyVsRandom": {
-     "mean": 0.03,
-     "p": 0.241,
+     "mean": 0.0233,
+     "p": 0.3623,
      "ci": [
-      -0.0202,
-      0.0802
+      -0.0269,
+      0.0735
      ]
     },
-    "weeksForAny": 77205040,
+    "weeksForAny": 60869959,
     "ev5Model": 2673.7,
-    "evVsRandomPct": 0.0655,
+    "evVsRandomPct": 0.0656,
     "ev5CarryModel": 2672.5,
-    "fixedMean": 816.7,
-    "u": -1.9062,
-    "carry": 0.8,
+    "fixedMean": 800,
+    "u": -1.9064,
+    "carry": 0.802,
     "ovMax": 2,
     "degraded": 0
    },
    "minshare": {
-    "zGain": 2.1503,
-    "vsRandomMean": 2.1688,
+    "zGain": 2.151,
+    "vsRandomMean": 2.168,
     "p": 0,
-    "payoutGain": 0.0716,
-    "hitsPerGame": 0.794,
+    "payoutGain": 0.0718,
+    "hitsPerGame": 0.7967,
     "weeksForZ": 1,
-    "weeksForMoney": 809123864,
-    "pAnyTheory": 0.105365,
-    "anyHitRate": 0.1067,
+    "weeksForMoney": 804147015,
+    "pAnyTheory": 0.105351,
+    "anyHitRate": 0.1033,
     "anyHitCI": [
-     0.0766,
-     0.1467
+     0.0738,
+     0.1429
     ],
     "anyVsRandom": {
-     "mean": 0.0067,
-     "p": 0.7858,
+     "mean": 0,
+     "p": 1,
      "ci": [
-      -0.0414,
-      0.0548
+      -0.0481,
+      0.0481
      ]
     },
     "weeksForAny": null,
     "ev5Model": 2675,
-    "evVsRandomPct": 0.066,
-    "ev5CarryModel": 2674.4,
-    "fixedMean": 766.7,
-    "u": -1.9203,
-    "carry": 0.818,
+    "evVsRandomPct": 0.0661,
+    "ev5CarryModel": 2674.3,
+    "fixedMean": 750,
+    "u": -1.9206,
+    "carry": 0.8173,
     "ovMax": 5,
     "degraded": 0
    },
    "maxshare": {
-    "zGain": -2.1984,
-    "vsRandomMean": -2.1799,
+    "zGain": -2.1988,
+    "vsRandomMean": -2.1819,
     "p": 0,
-    "payoutGain": -0.0732,
-    "hitsPerGame": 0.79,
+    "payoutGain": -0.0734,
+    "hitsPerGame": 0.7927,
     "weeksForZ": 1,
     "weeksForMoney": null,
-    "pAnyTheory": 0.104205,
+    "pAnyTheory": 0.10418,
     "anyHitRate": 0.09,
     "anyHitCI": [
      0.0626,
      0.1278
     ],
     "anyVsRandom": {
-     "mean": -0.01,
-     "p": 0.6862,
+     "mean": -0.0133,
+     "p": 0.5867,
      "ci": [
-      -0.0585,
-      0.0385
+      -0.0614,
+      0.0347
      ]
     },
     "weeksForAny": null,
-    "ev5Model": 2337.7,
-    "evVsRandomPct": -0.0684,
-    "ev5CarryModel": 2337.5,
+    "ev5Model": 2337,
+    "evVsRandomPct": -0.0686,
+    "ev5CarryModel": 2336.8,
     "fixedMean": 816.7,
-    "u": 2.1316,
-    "carry": 0.7953,
+    "u": 2.1319,
+    "carry": 0.7947,
     "ovMax": 5,
     "degraded": 0
    },
    "random": {
-    "zGain": -0.0185,
+    "zGain": -0.017,
     "vsRandomMean": 0,
     "p": 1,
     "payoutGain": -0.0006,
-    "hitsPerGame": 0.818,
+    "hitsPerGame": 0.8207,
     "weeksForZ": null,
     "weeksForMoney": null,
-    "pAnyTheory": 0.11341,
-    "anyHitRate": 0.1,
+    "pAnyTheory": 0.113395,
+    "anyHitRate": 0.1033,
     "anyHitCI": [
-     0.0709,
-     0.1392
+     0.0738,
+     0.1429
     ],
     "anyVsRandom": null,
     "weeksForAny": null,
-    "ev5Model": 2509.4,
+    "ev5Model": 2509.2,
     "evVsRandomPct": 0,
-    "ev5CarryModel": 2510.2,
-    "fixedMean": 516.7,
-    "u": -0.0482,
-    "carry": 0.8413,
+    "ev5CarryModel": 2509.9,
+    "fixedMean": 683.3,
+    "u": -0.0498,
+    "carry": 0.842,
     "ovMax": 4,
     "degraded": 0
    },
    "hot": {
-    "zGain": -0.005,
-    "vsRandomMean": 0.0136,
-    "p": 0.67566,
+    "zGain": -0.0049,
+    "vsRandomMean": 0.0121,
+    "p": 0.70953,
     "payoutGain": -0.0002,
-    "hitsPerGame": 0.764,
-    "weeksForZ": 13452,
+    "hitsPerGame": 0.7633,
+    "weeksForZ": 16972,
     "weeksForMoney": null,
-    "pAnyTheory": 0.092333,
+    "pAnyTheory": 0.092309,
     "anyHitRate": 0.0967,
     "anyHitCI": [
      0.0681,
      0.1354
     ],
     "anyVsRandom": {
-     "mean": -0.0033,
-     "p": 0.8929,
+     "mean": -0.0067,
+     "p": 0.7896,
      "ci": [
-      -0.0519,
-      0.0452
+      -0.0556,
+      0.0423
      ]
     },
     "weeksForAny": null,
-    "ev5Model": 2510.5,
+    "ev5Model": 2510.1,
     "evVsRandomPct": 0.0004,
-    "ev5CarryModel": 2518.8,
+    "ev5CarryModel": 2518.4,
     "fixedMean": 1050,
-    "u": -0.0608,
+    "u": -0.0609,
     "carry": 1.1413,
     "ovMax": 5,
     "degraded": 0
    },
    "cold": {
-    "zGain": -0.0704,
-    "vsRandomMean": -0.0518,
-    "p": 0.12893,
+    "zGain": -0.0694,
+    "vsRandomMean": -0.0524,
+    "p": 0.12461,
     "payoutGain": -0.0023,
     "hitsPerGame": 0.7887,
-    "weeksForZ": 1022,
+    "weeksForZ": 999,
     "weeksForMoney": null,
-    "pAnyTheory": 0.088246,
+    "pAnyTheory": 0.088288,
     "anyHitRate": 0.1233,
     "anyHitCI": [
      0.0908,
      0.1654
     ],
     "anyVsRandom": {
-     "mean": 0.0233,
-     "p": 0.3855,
+     "mean": 0.02,
+     "p": 0.4605,
      "ci": [
-      -0.0294,
-      0.076
+      -0.0331,
+      0.0731
      ]
     },
     "weeksForAny": null,
-    "ev5Model": 2505.1,
-    "evVsRandomPct": -0.0017,
-    "ev5CarryModel": 2485.2,
+    "ev5Model": 2504.8,
+    "evVsRandomPct": -0.0018,
+    "ev5CarryModel": 2485,
     "fixedMean": 766.7,
-    "u": 0.0045,
-    "carry": 0.128,
+    "u": 0.0034,
+    "carry": 0.1267,
     "ovMax": 5,
     "degraded": 0
    }
@@ -406,7 +406,7 @@
    },
    "zGain": {
     "ok": false,
-    "value": -0.3028,
+    "value": -0.3029,
     "want": "≥ −0.30 (vs minshare)",
     "soft": true
    },
@@ -418,14 +418,14 @@
    "hitsPerGame": {
     "ok": true,
     "value": {
-     "portfolio": "0.811 (t 0.7)",
-     "portfolio_carry": "0.772 (t -1.5)",
-     "disjoint": "0.809 (t 0.7)",
-     "weekly_v1": "0.791 (t -0.4)",
-     "minshare": "0.794 (t -0.2)",
-     "maxshare": "0.790 (t -0.4)",
-     "random": "0.818 (t 0.9)",
-     "hot": "0.764 (t -1.2)",
+     "portfolio": "0.813 (t 0.8)",
+     "portfolio_carry": "0.774 (t -1.4)",
+     "disjoint": "0.810 (t 0.8)",
+     "weekly_v1": "0.793 (t -0.4)",
+     "minshare": "0.797 (t -0.1)",
+     "maxshare": "0.793 (t -0.3)",
+     "random": "0.821 (t 1.1)",
+     "hot": "0.763 (t -1.2)",
      "cold": "0.789 (t -0.4)"
     },
     "want": "모든 규칙 0.8 과 구별 안 됨 (|t|<3.26, 규칙 수 Bonferroni)"
@@ -452,17 +452,17 @@
    },
    "repro": {
     "ok": true,
-    "value": "1241회 구 규칙 일치 · 1242회 구 규칙 일치 · 1243회 포트폴리오 일치 · 1244회 포트폴리오 일치 · 1245회 포트폴리오 일치 · 1246회 포트폴리오 일치 · 1247회 포트폴리오 일치 · 1248회 포트폴리오 일치 · 1249회 포트폴리오 일치 · 1250회 포트폴리오 일치 · 1251회 포트폴리오 일치",
+    "value": "1241회 구 규칙 일치 · 1242회 구 규칙 일치 · 1243회 포트폴리오 일치 · 1244회 포트폴리오 일치 · 1245회 포트폴리오 일치 · 1246회 포트폴리오 일치 · 1247회 포트폴리오 일치 · 1248회 포트폴리오 일치 · 1249회 포트폴리오 일치 · 1250회 포트폴리오 일치 · 1251회 포트폴리오 일치 · 1252회 포트폴리오 일치",
     "want": "원장 A~E 재현 (그 회차 규칙 · weeklyPicks)"
    },
    "reproPool": {
     "ok": true,
-    "value": "11/11",
+    "value": "12/12",
     "want": "보드 풀에 같은 규칙 → 원장 A~E"
    },
    "weeklyRule": {
     "ok": true,
-    "value": "1252회 portfolio (규칙표 portfolio)",
+    "value": "1253회 portfolio (규칙표 portfolio)",
     "want": "이번 주 추천 규칙 = 규칙표"
    },
    "recordGrader": {
@@ -581,6 +581,16 @@
     "order": true,
     "set": true,
     "pool": true
+   },
+   {
+    "R": 1252,
+    "rule": "portfolio",
+    "table": "portfolio",
+    "recorded": "portfolio",
+    "via": "weeklyPicks",
+    "order": true,
+    "set": true,
+    "pool": true
    }
   ],
   "selfCheck": {
@@ -588,7 +598,7 @@
    "cover1": 194130,
    "buyPAnyExact": 0.1174638369760321,
    "buyPAnyApproxErr": 1.3877787807814457e-17,
-   "coverMs": 15,
+   "coverMs": 9,
    "lineEV1": 499.9999161828245
   }
  },
@@ -794,10 +804,10 @@
  },
  "ledger": {
   "lotto": {
-   "weeks": 11,
-   "spend": 55000,
+   "weeks": 12,
+   "spend": 60000,
    "ret": 15000,
-   "rate": 0.2727272727272727,
+   "rate": 0.25,
    "median": 0,
    "grades": {
     "5": 3
@@ -822,12 +832,12 @@
     "n": 100000,
     "mismatch": 0,
     "gradeHist": {
-     "0": 96584,
+     "0": 96577,
      "1": 285,
-     "2": 148,
-     "3": 139,
-     "4": 417,
-     "5": 2427
+     "2": 146,
+     "3": 146,
+     "4": 416,
+     "5": 2430
     }
    },
    "pension": {
@@ -835,14 +845,14 @@
     "n": 100000,
     "mismatch": 0,
     "gradeHist": {
-     "0": 89427,
+     "0": 89442,
      "1": 223,
-     "2": 223,
+     "2": 224,
      "3": 222,
-     "4": 229,
-     "5": 247,
-     "6": 1109,
-     "7": 8098,
+     "4": 228,
+     "5": 256,
+     "6": 1100,
+     "7": 8083,
      "8": 222
     }
    },
@@ -853,105 +863,105 @@
  },
  "rank": {
   "lotto": {
-   "n": 252,
+   "n": 253,
    "from": 1000,
-   "latest": 1251,
+   "latest": 1252,
    "models": {
     "pop": {
-     "n": 252,
-     "meanPct": 0.5042,
+     "n": 253,
+     "meanPct": 0.5043,
      "meanCI": [
-      0.4686,
-      0.5399
+      0.4687,
+      0.5398
      ],
-     "medianPct": 0.5032,
-     "ksP": 0.800085,
-     "chi2P": 0.518233,
+     "medianPct": 0.505,
+     "ksP": 0.758059,
+     "chi2P": 0.496018,
      "top10pct": 29,
-     "top10pctExp": 25.2,
+     "top10pctExp": 25.3,
      "top1pct": 4,
-     "top1pctExp": 2.52,
+     "top1pctExp": 2.53,
      "band": {
-      "n": 232,
+      "n": 233,
       "hits": 22,
-      "rate": 0.0948,
+      "rate": 0.0944,
       "exp": 0.1,
-      "p": 0.912761
+      "p": 0.912886
      }
     },
     "popf": {
-     "n": 157,
-     "meanPct": 0.532,
+     "n": 158,
+     "meanPct": 0.5319,
      "meanCI": [
-      0.4868,
-      0.5771
+      0.4869,
+      0.5769
      ],
-     "medianPct": 0.5327,
-     "ksP": 0.146895,
-     "chi2P": 0.887823,
+     "medianPct": 0.5291,
+     "ksP": 0.12758,
+     "chi2P": 0.830985,
      "top10pct": 11,
-     "top10pctExp": 15.7,
+     "top10pctExp": 15.8,
      "top1pct": 1,
-     "top1pctExp": 1.57,
+     "top1pctExp": 1.58,
      "band": {
-      "n": 137,
-      "hits": 13,
-      "rate": 0.0949,
+      "n": 138,
+      "hits": 14,
+      "rate": 0.1014,
       "exp": 0.1,
-      "p": 1
+      "p": 0.887481
      }
     },
     "hot": {
-     "n": 252,
-     "meanPct": 0.4946,
+     "n": 253,
+     "meanPct": 0.4944,
      "meanCI": [
-      0.459,
-      0.5302
+      0.4588,
+      0.53
      ],
-     "medianPct": 0.489,
-     "ksP": 0.915406,
-     "chi2P": 0.509721,
+     "medianPct": 0.4867,
+     "ksP": 0.909527,
+     "chi2P": 0.476282,
      "top10pct": 31,
-     "top10pctExp": 25.2,
+     "top10pctExp": 25.3,
      "top1pct": 3.046786,
-     "top1pctExp": 2.52,
+     "top1pctExp": 2.53,
      "band": {
-      "n": 232,
+      "n": 233,
       "hits": 25,
-      "rate": 0.1078,
+      "rate": 0.1073,
       "exp": 0.1,
-      "p": 0.661663
+      "p": 0.66291
      }
     },
     "cold": {
-     "n": 252,
-     "meanPct": 0.4953,
+     "n": 253,
+     "meanPct": 0.4963,
      "meanCI": [
-      0.4597,
-      0.531
+      0.4607,
+      0.5319
      ],
-     "medianPct": 0.4998,
-     "ksP": 0.955199,
-     "chi2P": 0.889156,
+     "medianPct": 0.5003,
+     "ksP": 0.964743,
+     "chi2P": 0.893171,
      "top10pct": 25,
-     "top10pctExp": 25.2,
+     "top10pctExp": 25.3,
      "top1pct": 4,
-     "top1pctExp": 2.52,
+     "top1pctExp": 2.53,
      "band": {
-      "n": 232,
+      "n": 233,
       "hits": 22.731956,
-      "rate": 0.098,
+      "rate": 0.0976,
       "exp": 0.1,
-      "p": 1
+      "p": 0.912886
      }
     }
    },
    "popf": {
-    "passed": 157,
-    "n": 252,
-    "rate": 0.623,
+    "passed": 158,
+    "n": 253,
+    "rate": 0.6245,
     "exp": 0.6057,
-    "p": 0.606363
+    "p": 0.563087
    }
   },
   "pension": {
@@ -1191,72 +1201,72 @@
   },
   "tiersLotto": {
    "from": 1000,
-   "latest": 1251,
+   "latest": 1252,
    "models": {
     "pop": {
      "2": {
-      "meanPct": 0.5004,
-      "roundP": 0.979086,
-      "pMC": 0.683466
+      "meanPct": 0.4999,
+      "roundP": 0.993625,
+      "pMC": 0.702965
      },
      "3": {
-      "meanPct": 0.4974,
-      "roundP": 0.854235,
-      "pMC": 0.869057
+      "meanPct": 0.4973,
+      "roundP": 0.848807,
+      "pMC": 0.882906
      },
      "4": {
-      "meanPct": 0.4954,
-      "roundP": 0.658326,
-      "pMC": 0.944003
+      "meanPct": 0.4953,
+      "roundP": 0.647386,
+      "pMC": 0.944803
      },
      "5": {
-      "meanPct": 0.496,
-      "roundP": 0.561257,
-      "pMC": 0.662117
+      "meanPct": 0.4958,
+      "roundP": 0.545907,
+      "pMC": 0.643918
      }
     },
     "hot": {
      "2": {
-      "meanPct": 0.4995,
-      "roundP": 0.977174,
-      "pMC": 0.701665
+      "meanPct": 0.4999,
+      "roundP": 0.997401,
+      "pMC": 0.731863
      },
      "3": {
-      "meanPct": 0.4963,
-      "roundP": 0.80483,
-      "pMC": 0.928954
+      "meanPct": 0.4961,
+      "roundP": 0.796497,
+      "pMC": 0.947103
      },
      "4": {
-      "meanPct": 0.4976,
-      "roundP": 0.837778,
-      "pMC": 0.853607
+      "meanPct": 0.4975,
+      "roundP": 0.830883,
+      "pMC": 0.866107
      },
      "5": {
-      "meanPct": 0.4987,
-      "roundP": 0.867597,
-      "pMC": 0.836158
+      "meanPct": 0.4986,
+      "roundP": 0.860864,
+      "pMC": 0.834908
      }
     },
     "cold": {
      "2": {
-      "meanPct": 0.4812,
-      "roundP": 0.254329,
-      "pMC": 0.343033
+      "meanPct": 0.4817,
+      "roundP": 0.265056,
+      "pMC": 0.345833
      },
      "3": {
-      "meanPct": 0.4958,
-      "roundP": 0.774589,
-      "pMC": 0.99485
+      "meanPct": 0.4965,
+      "roundP": 0.811363,
+      "pMC": 0.9958
      },
      "4": {
-      "meanPct": 0.4962,
-      "roundP": 0.731677,
-      "pMC": 0.876356
+      "meanPct": 0.4967,
+      "roundP": 0.765138,
+      "pMC": 0.892355
      },
      "5": {
-      "meanPct": 0.4973,
-      "roundP": 0.721255,
-      "pMC": 0.838508
+      "meanPct": 0.4976,
+      "roundP": 0.753043,
+      "pMC": 0.858307
      }
     }
    }
