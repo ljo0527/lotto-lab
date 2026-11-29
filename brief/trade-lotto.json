@@ -2,7 +2,7 @@
   "v": 1,
   "kind": "trade-lotto",
   "ver": "trade-1",
-  "generated": "2026-11-28T21:14:50.960Z",
+  "generated": "2026-11-29T06:46:08.871Z",
   "source": {
     "file": "lotto-history.json",
     "latest": 1252,
@@ -130,9 +130,9 @@
     ]
   },
   "checks": {
-    "kept": 4,
-    "added": 1,
-    "graded": 1,
+    "kept": 6,
+    "added": 0,
+    "graded": 0,
     "pendingMismatch": [],
     "regradeMismatch": []
   }
