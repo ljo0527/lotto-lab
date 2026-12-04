@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2026-11-29T06:45:27.805Z",
+ "updated": "2026-12-04T08:07:27.428Z",
  "config": {
   "lottoGames": 5,
   "pensionTickets": 5
@@ -949,6 +949,40 @@
     "2조 810606",
     "2조 880680",
     "2조 883683"
+   ],
+   "spend": 5000,
+   "status": "done",
+   "rule": "portfolio",
+   "mode": "spread",
+   "result": [
+    {
+     "grade": 0
+    },
+    {
+     "grade": 7
+    },
+    {
+     "grade": 0
+    },
+    {
+     "grade": 0
+    },
+    {
+     "grade": 0
+    }
+   ],
+   "return": 1000
+  },
+  {
+   "kind": "pension",
+   "round": 345,
+   "date": "20261210",
+   "picks": [
+    "5조 843608",
+    "5조 813686",
+    "5조 817400",
+    "5조 443603",
+    "5조 213404"
    ],
    "spend": 5000,
    "status": "pending",
