@@ -3,7 +3,7 @@
 "from":100,
 "to":345,
 "latest":344,
-"generated":"2026-12-04T12:35:34.511Z",
+"generated":"2026-12-05T21:28:41.676Z",
 "rule":{"name":"spread@334","from":334,"mode":"spread","settings":{"model":"gap","K":3,"J":2},"seed":"ep*7919"},
 "games":5,
 "ticket":1000,
