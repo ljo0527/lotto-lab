@@ -46,6 +46,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.ref == 'refs/heads/main' && 'main' || github.ref }}
+          # 추천 기록 장부의 씨앗(옛 게시본)과 독립 검증의 git 대조가 전체 이력을 읽는다(저장소 약 5MB).
+          fetch-depth: 0
 
       # 실명 등 금지 문자열이 추적 파일에 있으면 계산·커밋 전에 여기서 멈춘다. node 내장만 쓰므로 설치 없이 돈다.
       # 금지어 목록은 저장소에 없다(공개 저장소라 목록 자체가 이름 노출). 사람이 등록한 Actions 시크릿 CHECK_NAMES_LIST(줄바꿈 구분)에서 읽는다.
@@ -161,6 +163,38 @@ jobs:
         if: steps.brief.outcome == 'success'
         continue-on-error: true
         run: node scripts/check-spread.mjs --summary brief/latest-summary.json --week brief/week.json --history lotto-history.json
+
+      # 20줄 구조 독립 검증 — 이번 주 추천 20줄·20장(1~10번 그대로 + 11~20번)의 펼침 구조를 산출 JSON 만으로 다시 센다(엔진 코드를 쓰지 않음).
+      # 요약에 more 가 없으면(옛 회차·엔진이 안 준 주) «건너뜀» 으로 통과한다. 브리핑은 매 실행 덮어쓰는 파일이라 되돌리지 않고, 실패하면 끝쪽 «20줄 구조 실패 표시» 로 잡을 빨갛게 한다.
+      - name: 20줄 구조 독립 검증
+        id: checkmore
+        if: steps.brief.outcome == 'success'
+        continue-on-error: true
+        run: node scripts/check-more.mjs --summary brief/latest-summary.json --week brief/week.json --history lotto-history.json
+
+      # 추천 기록 장부 — 회차마다 추첨 전에 공개한 추천(로또 줄·연금 장)을 덧붙여 적는다(append-only, docs/rec-log.md). 계산·외부 접속 없음.
+      # 파일이 없을 때 한 번 git 이력(checkout fetch-depth: 0)에서 지난 회차 씨앗을 만든다. 주간 브리핑(latest-summary·week·pension-history)·로또 전 회차 스냅샷 뒤여야 한다.
+      - name: 추천 기록 (brief/rec-log.json)
+        id: reclog
+        if: steps.brief.outcome == 'success'
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          node scripts/rec-log.mjs --root . --summary brief/latest-summary.json --week brief/week.json --history lotto-history.json --pension-history brief/pension-history.json --out brief/rec-log.json 2> >(tee /tmp/reclog.err >&2) || {
+            echo "::error title=rec-log 실패::$(tail -c 1800 /tmp/reclog.err | tr -s '\r\n' '  ')"; exit 1; }
+
+      # 생성기를 쓰지 않는 독립 검증 — 스키마·행 형식·append-only(HEAD 대조)·새 행 = 요약·late 재계산·씨앗 행 git 대조
+      - name: 추천 기록 독립 검증
+        id: checkreclog
+        if: steps.reclog.outcome == 'success' && steps.reclog.outputs.wrote == 'true'
+        continue-on-error: true
+        run: node scripts/check-rec-log.mjs --root . --file brief/rec-log.json --summary brief/latest-summary.json --week brief/week.json --history lotto-history.json --pension-history brief/pension-history.json --prev-git HEAD
+
+      # 독립 검증이 거부한 장부는 커밋하지 않는다. 장부는 append-only 이고 검증기는 HEAD 와만 비교하므로, 잘못 쓰인 장부가 한 번 커밋되면
+      # 다음 주에는 그 상태가 기준이 되어 통과하고 잘못이 영구히 굳는다. 그래서 검증이 실패하면 장부 파일만 HEAD 의 것으로 되돌린다(HEAD 에 없으면 — 첫 실행 — 지운다).
+      - name: 추천 기록 검증 실패 시 되돌림
+        if: steps.checkreclog.outcome == 'failure'
+        run: git checkout HEAD -- brief/rec-log.json 2>/dev/null || rm -f brief/rec-log.json
 
       # 매매 일지 — lotto-history.json 만으로 최근 50회 재현 + 다음 회차 제시(append-only). Playwright·외부 접속 없음.
       - name: 매매 일지 (brief/trade-lotto.json)
@@ -317,6 +351,10 @@ jobs:
                          poplearn:pl&&{...jr(pl),gate:pl.gate&&{status:pl.gate.status,n:pl.gate.n,adopt:pl.gate.adopt}},
                          learnpen:lp&&{...jr(lp),gate:lp.summary&&lp.summary.gate}},
                         {layout:(s.lotto||{}).layout||null, learn:ln&&jr(ln), poplearn:pl&&jr(pl), learnpen:lp&&jr(lp)});
+          /* 추천 기록 장부 요약 */
+          const rg=j('brief/rec-log.json');
+          const rr=k=>{ const r=(rg&&rg[k]&&rg[k].rows)||[], t=r[r.length-1]; return {rows:r.length, from:rg&&rg[k]&&rg[k].from, last:t&&{r:t.r,src:t.src,late:!!t.late,n:(t.lines||t.tickets||[]).length}}; };
+          note('reclog', rg?{lotto:rr('lotto'),pension:rr('pension')}:{reclog:null});
           JS
 
       - name: 결과 커밋
@@ -358,6 +396,14 @@ jobs:
       - name: 갈래 배치 실패 표시
         if: steps.checkspread.outcome == 'failure'
         run: echo "::error::갈래 배치(check-spread) 검증이 실패했습니다 — 브리핑은 커밋됨, 이번 주 10줄이 구조를 못 지켰거나 산출이 어긋났습니다" && exit 1
+
+      - name: 20줄 구조 실패 표시
+        if: steps.checkmore.outcome == 'failure'
+        run: echo "::error::20줄 구조(check-more) 검증이 실패했습니다 — 브리핑은 커밋됨, 이번 주 20줄·20장이 구조를 못 지켰거나 산출이 어긋났습니다" && exit 1
+
+      - name: 추천 기록 실패 표시
+        if: steps.reclog.outcome == 'failure' || steps.checkreclog.outcome == 'failure'
+        run: echo "::error::추천 기록(rec-log/check-rec-log) 단계가 실패했습니다 — 브리핑·검증은 커밋됨, 독립 검증이 실패한 장부는 HEAD 로 되돌려 커밋하지 않음" && exit 1
 
       - name: 학습 장부 실패 표시
         if: steps.learn.outcome == 'failure' || steps.checklearn.outcome == 'failure'
