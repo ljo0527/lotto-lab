@@ -1585,7 +1585,7 @@ function spreadComplete(out, target, opts){
    [결정성] 시계·시간 예산·내장 난수를 쓰지 않는다. 반복 횟수는 고정, 난수는 mulberry32(회차·시도 시드), 동점은 작은 번호·작은 index.
    [C1] MORE_RULES 는 덧붙이기만 한다 — 과거 항목(opts 포함)을 고치면 이미 지난 회차의 11~20번이 달라진다. 규격: docs/spread-layout.md §20줄 */
 const MORE_RULES = [
-  { from:1254, name:'spread20', opts:{ tries:30, p1iters:4000, restarts:6, kick:4, passes:40, eps:1e-9, seed:0x20f1 } }
+  { from:1254, name:'spread20', opts:{ tries:30, p1iters:4000, restarts:6, kick:4, kickTries:40, passes:40, eps:1e-9, seed:0x20f1 } }
 ];
 /* target 에 맞는 11~20번 규칙 — «from<=target» 인 마지막 항목. 없으면 null(= 11~20번 없음). */
 function moreFor(target){
@@ -1597,7 +1597,7 @@ function moreFor(target){
    구조를 끝내 못 맞추면 겹침이 가장 적은 배치를 돌려준다(solved=false — 호출쪽이 layoutStats 로 degraded 를 표시). */
 function spreadMore(base, target, opts){
   const o=opts;
-  if(!o || !['tries','p1iters','restarts','kick','passes','eps','seed'].every(k=>typeof o[k]==='number' && isFinite(o[k]))) return null;
+  if(!o || !['tries','p1iters','restarts','kick','kickTries','passes','eps','seed'].every(k=>typeof o[k]==='number' && isFinite(o[k]))) return null;
   const okRow=c=>Array.isArray(c) && c.length===6 && c.every((n,i)=>Number.isInteger(n) && n>=1 && n<=45 && (i===0 || n>c[i-1]));
   if(!Array.isArray(base) || base.length!==10 || !base.every(okRow)) return null;
   const cnt0=new Uint8Array(46), P0=new Uint8Array(46*46);
@@ -1638,6 +1638,7 @@ function spreadMore(base, target, opts){
     return shuf(list).slice(0,60);
   };
   const lineCost=P=>{ let v=0; for(let a=1;a<=45;a++) for(let b=a+1;b<=45;b++){ const p=P[a*46+b]; if(p>1) v+=p-1; } return v; };
+  const base0=lineCost(P0);   // 1~10번끼리 이미 있는 겹침은 새 줄 몫이 아니다 — V 는 «새 줄이 더한 겹침»만 잰다
   const attempt=ti=>{
     const rng=mulberry32(((target*2654435761) ^ o.seed ^ Math.imul(ti+1,0x9e3779b1))>>>0);
     const list=slotsFor(rng);
@@ -1681,7 +1682,7 @@ function spreadMore(base, target, opts){
   let best=null, bestV=1e9, solved=null;
   for(let ti=0; ti<o.tries; ti++){
     const st=attempt(ti); if(!st) continue;
-    let V=lineCost(st.P);
+    let V=lineCost(st.P)-base0;
     /* 겹침 줄이기(평지 이동 허용). 무작위 이동 p1iters 번 — 시드 고정이라 결정적. */
     const rg=mulberry32(((target*2654435761) ^ o.seed ^ 0x51ed ^ Math.imul(ti+1,0x85ebca6b))>>>0);
     for(let it=0; it<o.p1iters && V>0; it++){
@@ -1691,7 +1692,7 @@ function spreadMore(base, target, opts){
       const after=vOf(st,a,b);
       if(after>before){ swap(st,a,i,b,j); continue; }
       V+=after-before;
-      if(V<=0) V=lineCost(st.P);   // 추정이 0 이면 실제 겹침으로 바로잡는다(P≥3 인 쌍은 추정이 어긋날 수 있다)
+      if(V<=0) V=lineCost(st.P)-base0;   // 추정이 0 이면 실제 겹침으로 바로잡는다(P≥3 인 쌍은 추정이 어긋날 수 있다)
     }
     if(V<bestV){ bestV=V; best=st; }
     if(V===0){ solved=st; break; }
@@ -1706,10 +1707,14 @@ function spreadMore(base, target, opts){
     fin.sort((x,y)=>(x.u-y.u) || cmpRow(x.r,y.r));
     return { rows:fin.map(x=>x.r), u:total(s)/10, evals:uc.size, ...extra };
   };
-  /* 겹침을 못 없앴다 — 그대로 돌려준다(u 최적화는 하지 않는다). degraded 는 호출쪽이 실측으로 표시한다. */
-  if(!solved) return finish(st,{ solved:false });
   /* 겹침 0 인 배치에서 u 합을 줄인다: 최선 개선(모든 두 줄·두 칸 맞바꾸기 중 u 합을 가장 줄이고 겹침 0 을 지키는 것) 반복 + 흔들기. */
-  const clean=(s,r)=>{ for(let p=0;p<6;p++) for(let q=p+1;q<6;q++) if(s.P[r[p]*46+r[q]]>1) return false; return true; };
+  /* 쌍 표 P 에서 두 줄이 가진 쌍의 겹침 합(둘 다 가진 쌍은 한 번) — 맞바꾸기가 이 값을 늘리지 않을 때만 받는다. 겹침 0 인 배치(solved)에서는 «겹침 0 유지»와 같다. */
+  const vRows=(P,ra,rb)=>{
+    let v=0;
+    for(let i=0;i<6;i++) for(let j=i+1;j<6;j++){ const p=P[ra[i]*46+ra[j]]; if(p>1) v+=p-1; }
+    for(let i=0;i<6;i++) for(let j=i+1;j<6;j++){ if(ra.includes(rb[i]) && ra.includes(rb[j])) continue; const p=P[rb[i]*46+rb[j]]; if(p>1) v+=p-1; }
+    return v;
+  };
   const climb=s=>{
     const u=s.rows.map(uOf);
     for(let it=0; it<o.passes; it++){
@@ -1722,9 +1727,10 @@ function spreadMore(base, target, opts){
           const na=withNum(ra,i,y), nb=withNum(rb,j,x);
           const d=uOf(na)+uOf(nb)-base0;
           if(!(mv ? d<bd-o.eps : d<-o.eps)) continue;
-          /* 겹침 0 유지 검사 — 쌍 표를 갈아 끼워 보고 되돌린다 */
+          /* 겹침을 늘리지 않는지 검사 — 쌍 표를 갈아 끼워 보고 되돌린다 */
+          const vb=vRows(s.P,ra,rb);
           addPairs(s.P,ra,-1); addPairs(s.P,rb,-1); addPairs(s.P,na,1); addPairs(s.P,nb,1);
-          const ok=clean(s,na) && clean(s,nb);
+          const ok=vRows(s.P,na,nb)<=vb;
           addPairs(s.P,na,-1); addPairs(s.P,nb,-1); addPairs(s.P,ra,1); addPairs(s.P,rb,1);
           if(ok){ bd=d; mv={a,b,na,nb}; }
         }
@@ -1737,7 +1743,7 @@ function spreadMore(base, target, opts){
   };
   const rngK=mulberry32((target*40503 ^ o.seed)>>>0);
   const kickOnce=s=>{
-    for(let t=0;t<40;t++){
+    for(let t=0;t<o.kickTries;t++){
       const a=Math.floor(rngK()*10), b=(a+1+Math.floor(rngK()*9))%10, i=Math.floor(rngK()*6), j=Math.floor(rngK()*6);
       const before=vOf(s,a,b);
       if(!swap(s,a,i,b,j)) continue;
@@ -1747,6 +1753,8 @@ function spreadMore(base, target, opts){
   };
   const clone=s=>({ rows:s.rows.map(r=>r.slice()), P:s.P.slice() });
   const norm=s=>{ s.rows.forEach(r=>r.sort((a,b)=>a-b)); };
+  /* 겹침을 못 없앴다 — 겹침을 늘리지 않는 범위에서 u·역대 1등 벌점만 줄여 돌려준다. degraded 는 호출쪽이 실측으로 표시한다. */
+  if(!solved){ const c0=clone(st); climb(c0); return finish(c0,{ solved:false }); }
   const uStart=total(st);
   let bestS=clone(st); climb(bestS);
   for(let t=0;t<o.restarts;t++){
@@ -1861,7 +1869,7 @@ function weeklyPicks(force){
                      degraded:!!(!M.solved || wonMore || layout.degraded || ls.used!==45 || minUse<2 || ls.maxUse>3 || ls.maxOv>1) };
         if(moreLayout.degraded)
           log('경고 · '+target+'회 20줄이 구조(모든 번호 2~3번 · 겹침 ≤1 · 역대 1등 제외)를 다 지키지 못했습니다(번호 '+ls.used+'개 · 사용 '+minUse+'~'+ls.maxUse+'번 · 최대 겹침 '+ls.maxOv+')');
-      }
+      } else log('경고 · '+target+'회 11~20번을 만들지 못했습니다(규칙 '+mrule.name+' · 1~10번이 6개씩 서로 다른 1~45 오름차순 10줄이 아니거나 규칙 상수가 모자랍니다)');
     }
     const res={ round:target, combos:out, tries, portfolio, rule, layout, more, moreLayout };
     if(useForce) return res;
@@ -1889,8 +1897,11 @@ function renderWeekly(){
     : '6~10번 — 1~5번과 같이 10줄을 사면 45개 번호를 모두 나눠 씀 · 어느 두 줄도 번호 2개 이상 겹치지 않음';
   /* 11~20번 이름표 — 20줄의 구조를 사실 그대로(안 지켜졌으면 실측값으로) */
   const ML = (W.more && W.more.length && W.moreLayout) ? W.moreLayout : null;
+  const mWon = ML ? W.more.filter(c=>everWon(c)).length : 0, mBase = !!(W.layout && W.layout.degraded);
+  const mWhy = (mBase?' · 1~10번이 구조를 다 못 지킴':'')+(mWon>0?' · 11~20번에 역대 1등 조합 '+mWon+'줄':'');
+  const moreMissing = (!ML && W.rule==='portfolio' && moreFor(W.round)) ? '이번 주는 11~20번을 만들지 못했습니다' : '';
   const moreLabel = !ML ? '' : ML.degraded
-    ? '11~20번 — 1~10번과 함께 20줄 · 쓴 번호 '+ML.used+'개 · 번호당 사용 '+ML.minUse+'~'+ML.maxUse+'번 · 최대 겹침 '+ML.maxOv+'개 (이번 주는 일부 조건 미달)'
+    ? '11~20번 — 1~10번과 함께 20줄 · 쓴 번호 '+ML.used+'개 · 번호당 사용 '+ML.minUse+'~'+ML.maxUse+'번 · 최대 겹침 '+ML.maxOv+'개'+mWhy+' (이번 주는 일부 조건 미달)'
     : '11~20번 — 1~10번과 같이 20줄을 사면 45개 번호를 모두 2~3번씩 나눠 씀 · 어느 두 줄도 번호 2개 이상 겹치지 않음';
   /* 대시보드 고정 안내문의 F~J 부분 — 갈래 회차에서는 «예비» 가 아니라 10줄의 나머지 5줄이다(legacy 회차는 예전 문구 그대로) */
   const dashSpareNote=$('#dashSpareNote');
@@ -1930,7 +1941,8 @@ function renderWeekly(){
         (spare.length?'<div class="mono" style="font-size:10.5px;letter-spacing:.1em;color:var(--ink-60);padding:2px 0 4px">'+spareLabel+'</div>'+
           spare.map((c,i)=>line(c,i+5)).join(''):'')+
         (ML?'<div class="mono" style="font-size:10.5px;letter-spacing:.1em;color:var(--ink-60);padding:10px 0 4px">'+moreLabel+'</div>'+
-          W.more.map((c,i)=>line(c,i+10)).join(''):'');
+          W.more.map((c,i)=>line(c,i+10)).join(''):'')+
+        (moreMissing?'<div class="mono" style="font-size:10.5px;letter-spacing:.1em;color:var(--ink-60);padding:10px 0 4px">'+moreMissing+'</div>':'');
     })()+
     '<div class="verdict" style="margin-bottom:0"><b>이 조합이 나온 근거</b><br>'+
     '· '+(SP?'1~5번은 ':'')+'후보 '+nf(W.tries)+'개를 만들어 합계 100~175 / 홀짝 2~4 / 연속 2쌍 이하 / 한 구간 3개 이하 필터를 통과한 것만 남겼습니다<br>'+
@@ -1941,8 +1953,8 @@ function renderWeekly(){
         (SP
           ? '· <b>1~5번 다섯 줄이 실제로 살 용지</b>입니다. 6~10번은 1~5번을 그대로 둔 채, 10줄을 함께 사면 <b>1~45 의 모든 번호를 나눠 쓰고 어느 두 줄도 번호 2개 이상 겹치지 않도록</b> 고른 5줄입니다 — 6~10번끼리는 번호가 겹치지 않고, 그 안에서 분배 인원 모델 점수가 낮은 쪽을 골랐습니다. <b>6~10번은 위 합계·홀짝·연속·구간 필터를 거치지 않았습니다</b>(이 구조를 우선했습니다)'+
             (SP.degraded?' (<b>이번 주는 일부를 지키지 못했습니다</b> · 쓴 번호 '+SP.used+'개 · 최대 겹침 '+SP.maxOv+'개'+spNote(SP)+')':'')+'<br>'+
-            (ML ? '· <b>11~20번</b>은 1~10번을 그대로 둔 채 더한 10줄입니다 — 20줄을 모두 사면 <b>1~45 의 모든 번호를 2번 또는 3번씩 쓰고 어느 두 줄도 번호 2개 이상 겹치지 않도록</b> 고른 뒤, 그 안에서 분배 인원 모델 점수가 낮은 쪽을 골랐습니다. 역대 1등 조합은 제외했고, <b>11~20번도 합계·홀짝·연속·구간 필터를 거치지 않았습니다</b>'+
-              (ML.degraded?' (<b>이번 주는 일부를 지키지 못했습니다</b> · 쓴 번호 '+ML.used+'개 · 번호당 사용 '+ML.minUse+'~'+ML.maxUse+'번 · 최대 겹침 '+ML.maxOv+'개)':'')+'<br>' : '')
+            (ML ? '· <b>11~20번</b>은 1~10번을 그대로 둔 채 더한 10줄입니다 — 20줄을 모두 사면 <b>1~45 의 모든 번호를 2번 또는 3번씩 쓰고 어느 두 줄도 번호 2개 이상 겹치지 않도록</b> 고른 뒤, 그 안에서 분배 인원 모델 점수가 낮은 쪽을 골랐습니다. '+(mWon===0?'역대 1등 조합은 제외했고, ':'')+'<b>11~20번도 합계·홀짝·연속·구간 필터를 거치지 않았습니다</b>'+
+              (ML.degraded?' (<b>이번 주는 일부를 지키지 못했습니다</b> · 쓴 번호 '+ML.used+'개 · 번호당 사용 '+ML.minUse+'~'+ML.maxUse+'번 · 최대 겹침 '+ML.maxOv+'개'+mWhy+')':'')+'<br>' : '')
           : '· <b>1~5번 다섯 줄이 실제로 살 용지</b>이고, 6~10번은 예비(옛 규칙으로 고른 대체 후보)입니다<br>')
       : '· 그중 <b>분배 인원 모델 점수가 가장 낮은</b> 것들을, 서로 겹치는 번호가 적도록 <b>10줄</b> 골랐습니다<br>'+
         '· <b>1~5번 다섯 줄이 실제로 살 용지</b>이고, 6~10번은 예비입니다 — 앞이 마음에 안 들면 다음으로 넘어가세요<br>')+
@@ -2526,7 +2538,7 @@ function generate(){
     const s=c.reduce((a,b)=>a+b,0), o=c.filter(n=>n%2).length;
     const bands=[0,0,0,0,0]; c.forEach(n=>bands[Math.min(4,Math.floor((n-1)/10))]++);
     const buyTag = i<5 ? '<span class="tag ok" style="margin-right:6px">용지(5,000원)</span>' : '<span class="tag noi" style="margin-right:6px">추가분</span>';
-    return '<div class="combo"><div class="k">'+'ABCDEFGHIJKLMNOPQRST'[i]+'</div>'+
+    return '<div class="combo"><div class="k">'+String(i+1)+'</div>'+
       '<div class="balls">'+c.map(n=>ballHTML(n)).join('')+'</div>'+
       '<div class="m">합계<em>'+s+'</em>홀'+o+':짝'+(6-o)+'</div>'+
       '<div class="c">'+buyTag+'구간 '+bands.join('-')+' · 연속 '+consCount(c)+'쌍 · 31이하 '+c.filter(n=>n<=31).length+'개'+
@@ -2580,7 +2592,7 @@ function runBacktest(){
     (events.length?'<p class="note" style="padding:14px 0 6px"><b>3등 이상 기록</b></p><div class="scroll"><table>'+
       '<tr><th>회차</th><th>등수</th><th>조합</th><th class="num">당첨금</th></tr>'+
       events.slice(0,25).map(e=>'<tr><td class="mono">'+e.round+'회<br><span style="font-size:9px;color:var(--ink-40)">'+ymd2disp(e.ymd).slice(2)+'</span></td>'+
-        '<td><b>'+e.r+'등</b></td><td>'+'ABCDEFGHIJKLMNOPQRST'[e.ci]+'</td><td class="num">'+won(e.amt)+'</td></tr>').join('')+'</table></div>':'')+
+        '<td><b>'+e.r+'등</b></td><td>'+(e.ci+1)+'번</td><td class="num">'+won(e.amt)+'</td></tr>').join('')+'</table></div>':'')+
     '<p class="note" style="padding:14px 0 0">회수율 100%를 넘는 조합이 나왔다면 그것은 실력이 아니라 <b>사후선택 편향</b>입니다. '+
     '과거 데이터에 맞춰 고른 조합은 항상 과거에 잘 맞습니다.</p>';
 }
@@ -2704,6 +2716,7 @@ function exportJSON(){
 }
 
 /* ════════════════ 마크시트 인쇄 ════════════════ */
+/* 마크시트는 실물 용지 칸(A~E) 그대로다 — 화면의 줄 이름(1~20번)과 다르다 */
 function openSheet(){
   if(!GEN_RESULT.length){ alert('먼저 조합을 생성하세요.'); return; }
   const R=DB.latest+1;
