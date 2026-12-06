@@ -11,6 +11,7 @@
 ## 2. `brief/latest-summary.json`
 
 - `lotto.picks`·`pension.picks` 는 **지금처럼 10개**(학습 장부·`check-spread` 가 정확히 10개를 가정한다).
+- `lotto.hits`·`lotto.hitDetail`·`pension.hits`·`pension.hitDetail` 은 r20 이후에도 **1~10번 기준 그대로**다. 지난주에 11~20번이 있었던 주에만 `hitsMore`·`hitDetailMore`(11~20번의 당첨 수·내역)를 따로 더한다.
 - 더하는 필드(엔진이 more 를 주지 않으면 쓰지 않는다)
   - `lotto.more`: 11~20번 10줄, 문자열 `"a,b,c,d,e,f"`. `lotto.moreLayout`: `{name:'spread20', from, used, minUse, maxUse, maxOv, pairs, degraded}` — 20줄 실측. `pairs` 는 번호가 정확히 1개 겹치는 줄 쌍의 수(`layout.pairs` 와 같은 정의).
   - `pension.more`: 11~20번 10장, 문자열 `"N조 dddddd"`. `pension.moreInfo`: `{name:'spread20', from, lastDigits, sfx2, degraded}`.
@@ -22,7 +23,10 @@
 
 ## 4. `scripts/check-more.mjs`
 
-`node scripts/check-more.mjs --summary brief/latest-summary.json --week brief/week.json --history lotto-history.json [--root .] [--src scripts/weekly-brief.mjs] [--html brief.html] [--no-prob] [--prob-only]`
+`node scripts/check-more.mjs --summary brief/latest-summary.json --week brief/week.json --history lotto-history.json [--root .] [--src scripts/weekly-brief.mjs] [--html brief.html] [--index index.html] [--pension pension.html] [--prev-git HEAD] [--no-prob] [--prob-only]`
+
+- `--prev-git REF`: `git show REF:brief/latest-summary.json` 에 `lotto.more`(또는 `pension.more`)가 있었는데 이번 요약에 없으면 오류(MS1, 단조 검사 — 엔진 회귀로 11~20번이 조용히 사라지는 것을 막는다). REF 에 파일이 없거나 git 이 없으면 notice 후 건너뜀. 회차 상수를 쓰지 않는다. CI 는 `--prev-git HEAD`(리드가 배선).
+- `--index`/`--pension`: 엔진 화면 문구를 글자로만 읽어 11~20번 문구 표지(`const moreLabel`·`mWhy`, `$('#dashMore')`, `MI.lastDigits`) 뒤 3줄에 금지 문구(M3)를 건다. 표지가 0줄이면 오류. 기본 경로는 통합 뒤의 `index.html`·`pension.html` 에 맞춰져 있다(엔진이 없는 B 가지 단독에서 기본 경로로 돌리면 표지 0줄 오류가 난다).
 
 엔진 코드(`index.html`·`pension.html`·`rank-core.js`)를 가져오지 않는다. 산출 JSON·역대 이력만으로 구조를 다시 센다. 읽기 전용.
 
@@ -37,11 +41,16 @@
 | P1 | 11~20번 번호는 서로 다르고 1~5번과도 다르다(항상 오류) |
 | P2 | 20장에 끝자리 0~9 가 모두 있다 · 11~20번 = 1~5번이 쓰지 않은 숫자 5개를 각각 2장씩 |
 | P3 | 1~5번·11~20번의 서로 다른 번호 15개끼리 끝 2자리 겹침 0 |
-| P4 | moreInfo 필드 일치(lastDigits·sfx2 는 20장 기준 또는 15장 기준 중 하나) |
+| P4 | moreInfo 필드 일치 — 정본 정의는 **1~5번 + 11~20번의 서로 다른 번호 15개 기준**(lastDigits·sfx2). 20장 기준 값은 notice 로만. degraded 는 아래 규칙 |
 | P5 | 같은 조 3장 이상이면 `::warning`(권장 위반, 실패 아님) |
-| M1~M2 | 산출 JSON 문자열·`weekly-brief.mjs` 의 11~20번 문구 정의 줄·`brief.html` 의 «N~M번» 묶음 제목에 금지 문구(확률·기대·높인·높여·올려·올라·보장·반드시류) 없음. `brief.html` 보이는 글에 «A~E»·«F~J»·«A~J» 없음, more 가 있으면 로또·연금 카드에 1~20번 줄이 보임 |
+| M3 | 엔진 화면 문구 표지 뒤 줄에 금지 문구가 없다(표지 0줄이면 오류). «보장 없음» 은 금지 문구가 아니다 |
+| M1~M2 | 산출 JSON 문자열·`weekly-brief.mjs` 의 11~20번 문구 정의 줄·`brief.html` 의 «N~M번» 묶음 제목에 금지 문구(확률·기대·높인·높여·올려·올라·보장·반드시류, «보장 없음» 은 제외) 없음. `brief.html` 보이는 글에 «A~E»·«F~J»·«A~J» 없음, more 가 있으면 로또·연금 카드에 1~20번 줄이 보임 |
 
-- **degraded 주**: moreLayout/moreInfo 가 `degraded=true` 이고 필드가 실측과 정확히 같고 구조(L2·L3, P2·P3)가 실제로 안 지켜졌을 때만 그 위반을 `::warning` 으로 세고 통과한다. `degraded=false` 인데 어긋남, `degraded=true` 인데 구조 충족, 필드 불일치는 모두 오류다(`check-spread` 와 같은 원칙).
+- **degraded 판정**(원인별)
+  - `degraded=false` 인데 구조가 안 지켜짐, 필드가 실측과 다름 → 오류.
+  - `degraded=true` 인데 구조는 실측으로 모두 충족(엔진의 보수적 판정): 로또는 `summary.lotto.layout.degraded=true`(1~10번이 구조를 못 지킨 주, 예: 1097·1171)이면 notice 로 통과, 그 밖에는 `::warning`(오류 아님). 연금은 `::warning`.
+  - `degraded=true` 이고 필드가 실측과 같을 때 **경고로 둘 수 있는 위반은 1~10번 안에서 이미 생긴 것뿐**이다: 두 줄이 모두 1~10번인 쌍의 겹침 ≥2, 1~10번만으로 이미 4번 이상 쓴 번호(연금은 1~5번끼리 끝 2자리 겹침).
+  - 11~20번 줄이 낀 겹침 ≥2, 안 쓴 번호·1번만 쓴 번호, 11~20번 때문에 4번째로 쓰인 번호, 연금 11~20번이 낀 P2·P3 위반은 degraded 와 무관하게 오류다.
 - **정보(`::notice`, 화면·JSON 금지)**: 20줄 중 «한 줄이라도 3개 이상» 정확 확률. C(45,6) 전수 세기이고 중간에 3개에 닿은 가지는 한꺼번에 센다(같은 값). 20줄에서 약 0.4초. `--no-prob` 로 끈다.
 - **종료 코드**: 0 = 통과 또는 건너뜀, 1 = 오류(`::error title=check-more::…` 한 줄씩).
 - 문구 검사는 more 가 없어도 늘 한다.
