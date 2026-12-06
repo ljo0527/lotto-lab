@@ -161,7 +161,7 @@ node scripts/check-spread.mjs --summary brief/latest-summary.json --week brief/w
 r20 개편. 화면의 줄 이름은 숫자다(1~5번 구매 · 6~10번 · 11~20번). 코드 식별자·주석의 A~J 는 그대로다.
 
 - **1~10번은 바이트 그대로**다. `weeklyPicks()` 의 `combos`(10줄)는 변하지 않고, `more`(11~20번 10줄)·`moreLayout` 이 더해진다.
-- 규칙표 `MORE_RULES = [{ from:1254, name:'spread20', opts:{ tries, p1iters, restarts, kick, passes, eps, seed } }]` 는 **덧붙이기만** 한다. 탐색 상수는 opts 에만 둔다(함수 안 기본값 없음). `moreFor(target)` 는 from<=target 인 마지막 항목 또는 null. null 이거나 `rule!=='portfolio'` 면 `more=[]`, `moreLayout=null`.
+- 규칙표 `MORE_RULES = [{ from:1254, name:'spread20', opts:{ tries, p1iters, restarts, kick, passes, eps, seed, kickTries } }]` 는 **덧붙이기만** 한다. 탐색 상수는 opts 에만 둔다(함수 안 기본값 없음). `moreFor(target)` 는 from<=target 인 마지막 항목 또는 null. null 이거나 `rule!=='portfolio'` 면 `more=[]`, `moreLayout=null`.
 - 하드 제약(20줄 전체): ① 1~10번 불변 ② 모든 번호를 2번 또는 3번 사용(120칸 = 3×30 + 2×15) ③ 어느 두 줄도 번호 2개 이상 겹치지 않음 ④ 11~20번에 역대 1등 조합 없음.
 - 2순위 목적: 11~20번의 u=max(zOf(줄), zFloor) 합 최소(`spreadComplete` 와 같은 기준, 역대 1등 줄은 +1000 벌점).
 - 알고리즘 `spreadMore(base10, target, opts)`: ① 1~10번의 번호별 사용 횟수 c 를 센다 ② 최종 횟수 t∈{2,3}(t≥c, 합 120)를 시드로 골라 새 60칸의 번호 목록을 만든다 ③ 줄 안 중복 없이, 기존·새 줄과 쌍이 겹치지 않는 줄에 탐욕으로 담는다(실패하면 다음 시도) ④ 겹침이 남으면 번호 맞바꾸기(횟수 불변)로 겹침만 줄이고, 겹침 0 이 되면 u 합을 줄이는 최선 개선 + 흔들기.

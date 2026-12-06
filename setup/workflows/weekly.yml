@@ -170,7 +170,7 @@ jobs:
         id: checkmore
         if: steps.brief.outcome == 'success'
         continue-on-error: true
-        run: node scripts/check-more.mjs --summary brief/latest-summary.json --week brief/week.json --history lotto-history.json
+        run: node scripts/check-more.mjs --summary brief/latest-summary.json --week brief/week.json --history lotto-history.json --prev-git HEAD
 
       # 추천 기록 장부 — 회차마다 추첨 전에 공개한 추천(로또 줄·연금 장)을 덧붙여 적는다(append-only, docs/rec-log.md). 계산·외부 접속 없음.
       # 파일이 없을 때 한 번 git 이력(checkout fetch-depth: 0)에서 지난 회차 씨앗을 만든다. 주간 브리핑(latest-summary·week·pension-history)·로또 전 회차 스냅샷 뒤여야 한다.
