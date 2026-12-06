@@ -359,9 +359,9 @@ td small{font-size:11px;color:var(--ink-40)}
  참고: 전주 겹침 모형(그림자)으로 계산하면 포트폴리오+전주회피 (그림자)의 EV/5,000원은 2,690원, 현행은 2,663원입니다.</div>
 <details class="cks"><summary>자동 점검 — 통과 13 / 14</summary>
 <p class="note" style="padding-top:8px">설계 문서(D1 §7)의 수용 기준을 매주 다시 확인합니다. «참고»는 설계상 경계에 걸릴 수 있어 경고하지 않는 기준입니다.</p>
-<div class="scroll"><table><tr><th>기준</th><th class="num">결과</th><th>값</th></tr><tr><td>A~E 쌍별 겹침 · 완화 없음</td>
+<div class="scroll"><table><tr><th>기준</th><th class="num">결과</th><th>값</th></tr><tr><td>1~5번 쌍별 겹침 · 완화 없음</td>
   <td class="num"><span class="tg o">통과</span></td>
-  <td class="ck">300/300<br><small>기준 모든 회차 A~E 쌍별 겹침 ≤1 · degraded 없음</small></td></tr><tr><td>EV 예산 (평균 u ≤ 상한)</td>
+  <td class="ck">300/300<br><small>기준 모든 회차 1~5번 쌍별 겹침 ≤1 · degraded 없음</small></td></tr><tr><td>EV 예산 (평균 u ≤ 상한)</td>
   <td class="num"><span class="tg o">통과</span></td>
   <td class="ck">300/300<br><small>기준 mean u ≤ max(u_stage1, u*+dz)</small></td></tr><tr><td>P(1게임↑) > 분배 최소 5줄</td>
   <td class="num"><span class="tg o">통과</span></td>
@@ -375,15 +375,15 @@ td small{font-size:11px;color:var(--ink-40)}
   <td class="num"><span class="tg o">통과</span></td>
   <td class="ck">966650<br><small>기준 966650</small></td></tr><tr><td>정확 계산 · 1줄</td>
   <td class="num"><span class="tg o">통과</span></td>
-  <td class="ck">194130<br><small>기준 194130</small></td></tr><tr><td>근사 오차 (이번 주 A~E)</td>
+  <td class="ck">194130<br><small>기준 194130</small></td></tr><tr><td>근사 오차 (이번 주 1~5번)</td>
   <td class="num"><span class="tg o">통과</span></td>
   <td class="ck">0.00079pp<br><small>기준 ≤ 0.01pp</small></td></tr><tr><td>₩ 공식 · 평균 인기 1줄 = 500원</td>
   <td class="num"><span class="tg o">통과</span></td>
-  <td class="ck">500<br><small>기준 500.00 ± 0.05</small></td></tr><tr><td>원장의 A~E 재현 (그 회차 규칙)</td>
+  <td class="ck">500<br><small>기준 500.00 ± 0.05</small></td></tr><tr><td>원장의 1~5번 재현 (그 회차 규칙)</td>
   <td class="num"><span class="tg o">통과</span></td>
-  <td class="ck">1241회 구 규칙 일치 · 1242회 구 규칙 일치 · 1243회 포트폴리오 일치 · 1244회 포트폴리오 일치 · 1245회 포트폴리오 일치 · 1246회 포트폴리오 일치 · 1247회 포트폴리오 일치 · 1248회 포트폴리오 일치 · 1249회 포트폴리오 일치 · 1250회 포트폴리오 일치 · 1251회 포트폴리오 일치 · 1252회 포트폴리오 일치 · 1253회 포트폴리오 일치<br><small>기준 원장 A~E 재현 (그 회차 규칙 · weeklyPicks)</small></td></tr><tr><td>검증 풀 = 사이트 추천 풀</td>
+  <td class="ck">1241회 구 규칙 일치 · 1242회 구 규칙 일치 · 1243회 포트폴리오 일치 · 1244회 포트폴리오 일치 · 1245회 포트폴리오 일치 · 1246회 포트폴리오 일치 · 1247회 포트폴리오 일치 · 1248회 포트폴리오 일치 · 1249회 포트폴리오 일치 · 1250회 포트폴리오 일치 · 1251회 포트폴리오 일치 · 1252회 포트폴리오 일치 · 1253회 포트폴리오 일치<br><small>기준 원장 1~5번 재현 (그 회차 규칙 · weeklyPicks)</small></td></tr><tr><td>검증 풀 = 사이트 추천 풀</td>
   <td class="num"><span class="tg o">통과</span></td>
-  <td class="ck">13/13<br><small>기준 보드 풀에 같은 규칙 → 원장 A~E</small></td></tr><tr><td>이번 주 규칙 = 규칙표</td>
+  <td class="ck">13/13<br><small>기준 보드 풀에 같은 규칙 → 원장 1~5번</small></td></tr><tr><td>이번 주 규칙 = 규칙표</td>
   <td class="num"><span class="tg o">통과</span></td>
   <td class="ck">1254회 portfolio (규칙표 portfolio)<br><small>기준 이번 주 추천 규칙 = 규칙표</small></td></tr><tr><td>기록 페이지 채점기 = 원본</td>
   <td class="num"><span class="tg o">통과</span></td>
@@ -784,7 +784,7 @@ p&lt;0.05 인 조합 <b>2개</b>(우연 기대 1.3개) · 보정 후 살아남�
 평균 수령의 이론 범위가 넓은 것은 1·2등(수억~수십억) 꼬리 때문입니다 — 수백 주로는 평균 수령을 판별할 수 없습니다.</div></div>
 
 <h2>추천 원장 — 추천 5+5를 매주 샀다면</h2>
-<p class="note">자동 계산은 내가 실제로 무엇을 샀는지 모릅니다. 이 원장은 <b>«그 주 추천(로또 A~E 5게임 + 연금 1~5 5장)을 샀다면»</b>의 기록입니다.
+<p class="note">자동 계산은 내가 실제로 무엇을 샀는지 모릅니다. 이 원장은 <b>«그 주 추천(로또 1~5번 5게임 + 연금 1~5번 5장)을 샀다면»</b>의 기록입니다.
 추천이 회차 번호를 시드로 결정되므로 자동으로 적히고, 추첨이 끝나면 페이지의 등수 판정으로 채점됩니다.
 내가 실제로 산 기록은 <a href="./record.html">기록</a>에서 봅니다. 주간 5게임 + 연금 5장 = 10,000원.</p>
 <div class="card"><div class="scroll"><table>
@@ -882,7 +882,7 @@ p&lt;0.05 인 조합 <b>2개</b>(우연 기대 1.3개) · 보정 후 살아남�
 </table></div>
 <div class="vd">아직 <b>13주</b>입니다. 원장 기록만으로 규칙을 판단하려면 위 3층 표의 «실제 회수금으로 판별» 칸만큼 걸립니다. <b>이 원장은 성능 측정용이 아니라 가계부입니다.</b></div></div>
 
-<div class="foot">동행복권 공식 API 자료로 자동 생성 · 2026-12-06 15:52 (KST) · 로또 300주 walk-forward, 연금 25개 조합 전수<br>
+<div class="foot">동행복권 공식 API 자료로 자동 생성 · 2026-12-06 17:54 (KST) · 로또 300주 walk-forward, 연금 25개 조합 전수<br>
 확률은 어떤 규칙으로도 바뀌지 않습니다. 이 보드가 재는 것은 «당첨됐을 때 나눠 갖는 인원»(로또)과 «당첨이 흩어지는 모양»(연금)뿐입니다.<br>
 복권 구매는 감당할 수 있는 범위 안에서. 만 19세 미만은 구매할 수 없습니다.</div>
 </div>
