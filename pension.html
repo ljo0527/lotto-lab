@@ -156,33 +156,33 @@ label.fld{display:flex;flex-direction:column;gap:4px;font-family:"Space Mono",mo
 
 /* ── #dashPick/#dashAlt(«이번 주 5장»·대체) 전용 — 375px에서 6자리가 한 줄에 들어가도록 축소 ── */
 @media(max-width:400px){
-  #dashPick .combo, #dashAlt .combo{
+  #dashPick .combo, #dashAlt .combo, #dashMore .combo{
     grid-template-columns:19px 1fr;
     column-gap:6px; row-gap:2px;
     padding:9px 2px;
   }
-  #dashPick .combo .k, #dashAlt .combo .k{
+  #dashPick .combo .k, #dashAlt .combo .k, #dashMore .combo .k{
     grid-column:1; grid-row:1;
     font-size:17px!important;
   }
-  #dashPick .combo>div:nth-child(2), #dashAlt .combo>div:nth-child(2){
+  #dashPick .combo>div:nth-child(2), #dashAlt .combo>div:nth-child(2), #dashMore .combo>div:nth-child(2){
     grid-column:2; grid-row:1; min-width:0;
   }
-  #dashPick .combo .m, #dashAlt .combo .m{
+  #dashPick .combo .m, #dashAlt .combo .m, #dashMore .combo .m{
     grid-column:1/-1; grid-row:2;
     display:flex; justify-content:flex-end; align-items:baseline;
     gap:5px; white-space:nowrap; font-size:9.5px; line-height:1.3;
   }
-  #dashPick .combo .m em, #dashAlt .combo .m em{
+  #dashPick .combo .m em, #dashAlt .combo .m em, #dashMore .combo .m em{
     display:inline; font-size:11.5px;
   }
-  #dashPick .tk, #dashAlt .tk{ gap:4px; flex-wrap:nowrap; }
-  #dashPick .tk .bnd, #dashAlt .tk .bnd{
+  #dashPick .tk, #dashAlt .tk, #dashMore .tk{ gap:4px; flex-wrap:nowrap; }
+  #dashPick .tk .bnd, #dashAlt .tk .bnd, #dashMore .tk .bnd{
     font-size:15px!important; padding:1px 4px!important; min-width:22px;
   }
-  #dashPick .tk .bndlabel, #dashAlt .tk .bndlabel{ font-size:8.5px; }
-  #dashPick .tk .sep, #dashAlt .tk .sep{ width:3px; }
-  #dashPick .dg.sm, #dashAlt .dg.sm{ width:21px; height:25px; font-size:11.5px; }
+  #dashPick .tk .bndlabel, #dashAlt .tk .bndlabel, #dashMore .tk .bndlabel{ font-size:8.5px; }
+  #dashPick .tk .sep, #dashAlt .tk .sep, #dashMore .tk .sep{ width:3px; }
+  #dashPick .dg.sm, #dashAlt .dg.sm, #dashMore .dg.sm{ width:21px; height:25px; font-size:11.5px; }
 }
 
 .bignum{font-family:"Big Shoulders Display",sans-serif;font-weight:900;font-size:clamp(43px,9.5vw,70px);line-height:1}
@@ -245,8 +245,12 @@ label.fld{display:flex;flex-direction:column;gap:4px;font-family:"Space Mono",mo
   </div>
   <div class="card" id="dashPick"><span class="spin"></span></div>
   <details>
-    <summary style="cursor:pointer;font-family:'Space Mono',monospace;font-size:12px;letter-spacing:.08em;color:var(--ink-60);padding:8px 2px;text-transform:uppercase">품절 시 대체 6~10</summary>
+    <summary style="cursor:pointer;font-family:'Space Mono',monospace;font-size:12px;letter-spacing:.08em;color:var(--ink-60);padding:8px 2px;text-transform:uppercase">6~10번 · 품절 시 대체</summary>
     <div class="card flat" id="dashAlt"></div>
+  </details>
+  <details id="dashMoreBox" hidden>
+    <summary style="cursor:pointer;font-family:'Space Mono',monospace;font-size:12px;letter-spacing:.08em;color:var(--ink-60);padding:8px 2px;text-transform:uppercase">11~20번 · 끝자리를 더 펼친 10장</summary>
+    <div class="card flat" id="dashMore"></div>
   </details>
   <p class="note"><a href="./rank.html#pension" style="color:inherit;font-weight:700">무한 순위 →</a></p>
   <h3 style="padding-top:16px">분산 vs 세트 vs 무작위 — 결과가 어떻게 흩어지는가</h3>
@@ -844,6 +848,71 @@ function pensionPortfolio(mode, S, seed, opts){
   return {mode, seed, buy, alts, fallback, picks, dist, rule:'portfolio'};
 }
 
+/* PENSION_MORE_RULES — «11~20번» 10장 규칙 이력표. APPEND 만 한다(과거 항목 수정 금지). from 보다 이른 회차는 null
+   (=more 없음). 구조(하드): 11~20번 번호는 서로 다르고 1~5번과도 다르다 · 끝자리는 1~5번이 쓰지 않은 숫자 5개를
+   각각 2장씩 · 1~5번과 11~20번의 서로 다른 번호 15개끼리 끝 2자리 겹침 없음 · 조는 1..5 에 고르게(같은 조 최대 2장). */
+const PENSION_MORE_RULES = [{from:345, name:'spread20'}];
+function pensionMoreFor(ep){
+  let r=null;
+  for(const x of PENSION_MORE_RULES) if(x.from<=ep) r=x;
+  return r;
+}
+/* pensionMoreBuild(buy,S,seed,rule) — 11~20번 10장과 구조 실측. 시계·Math.random 없음.
+   generate()·currentScores() 는 호출마다 자기 mulberry32(seed)를 새로 만들므로 buy/alts 계산의 RNG 상태와 무관하다.
+   재료: 후보(generate)의 앞 5자리 + 지정 끝자리(1~5번과 같은 방식). 후보는 5번(1~5번·대체가 쓴 앞쪽)을 건너뛰고
+   고정 순서로 읽으며, 번호가 겹치거나 같은 끝자리 두 장의 십의 자리가 같으면 다음 후보로 넘어간다.
+   후보가 바닥나면 십의 자리를 쓰이지 않은 가장 작은 숫자로 바꾼다(그 경우 degraded). */
+function pensionMoreBuild(buy, S, seed, rule){
+  const cand = generate(S.model,S.K,S.J,50,seed);
+  const scores = currentScores(S.model,seed);
+  const lastRank = topIdx(scores.pos[5],10);
+  const bandRank = topIdx(scores.band,5).map(i=>i+1);
+  const used = new Set(buy.map(c=>+c.num[5]));
+  const digits = lastRank.filter(d=>!used.has(d)).slice(0,5);       // 점수순, 1~5번이 안 쓴 끝자리
+  const nums = new Set(buy.map(c=>c.num));
+  const sfx2 = new Set(buy.map(c=>c.num.slice(4)));                  // 끝 2자리(십의 자리+끝자리)
+  const bandCnt = [0,0,0,0,0,0];
+  const more = [];
+  let degraded = false;
+  const order = [];
+  for(let i=5;i<cand.length;i++) order.push(i);
+  for(let i=0;i<Math.min(5,cand.length);i++) order.push(i);
+  let ci = 0;
+  for(let j=0;j<digits.length*2;j++){
+    const e = digits[j>>1];
+    let num = null, band = null;
+    while(ci<order.length){
+      const c = cand[order[ci++]];
+      const n = c.num.slice(0,5)+e;
+      if(nums.has(n) || sfx2.has(n.slice(4))) continue;
+      num = n; band = c.band; break;
+    }
+    if(num==null){
+      degraded = true;
+      const base = (cand.length ? cand[order.length? order[order.length-1] : 0] : {band:1,num:'000000'});
+      for(let t=0;t<10 && num==null;t++){
+        const n = base.num.slice(0,4)+t+e;
+        if(!nums.has(n) && !sfx2.has(n.slice(4))){ num=n; band=base.band; }
+      }
+      if(num==null){ num = base.num.slice(0,5)+e; band = base.band; }   // 도달 불가 안전망
+    }
+    if(bandCnt[band]>=2){
+      const alt = bandRank.find(b=>bandCnt[b]<2);
+      if(alt!=null) band = alt; else degraded = true;
+    }
+    bandCnt[band]++;
+    nums.add(num); sfx2.add(num.slice(4));
+    more.push({band, num});
+  }
+  const all = buy.concat(more);
+  const lastDigits = new Set(all.map(c=>c.num[5])).size;
+  const uniq = Array.from(new Set(all.map(c=>c.num)));
+  let pairs = 0;
+  for(let a=0;a<uniq.length;a++) for(let b=a+1;b<uniq.length;b++) if(uniq[a].slice(4)===uniq[b].slice(4)) pairs++;
+  if(more.length!==10 || lastDigits!==10 || pairs>0 || uniq.length!==15) degraded = true;
+  return {more, moreInfo:{name:rule.name, from:rule.from, lastDigits, sfx2:pairs, degraded}};
+}
+
 /* pensionWeekly() — 원장·브리핑이 «오늘의 5장»으로 부르는 단일 진입점.
    PLAN §1.1: 게이팅 회차 이전은 재현성 보존을 위해 옛 규칙(generate 상위 10개) 그대로 쓴다.
    어느 규칙이 적용되는지는 PENSION_RULES 이력표(pensionModeFor)가 정한다. */
@@ -853,9 +922,16 @@ function pensionWeekly(){
   if(mode==null){
     const S=predSettings();
     const picks=generate(S.model,S.K,S.J,10,nx.ep*7919);
-    return {picks, rule:'legacy'};
+    return {picks, rule:'legacy', more:[], moreInfo:null};
   }
-  return pensionPortfolio(mode, predSettings(), nx.ep*7919);
+  const P=pensionPortfolio(mode, predSettings(), nx.ep*7919);
+  // 11~20번 — 기존 필드(buy·alts·picks·fallback·dist …)는 위 값 그대로, 새 계산은 그 뒤에 더한다.
+  const mr=pensionMoreFor(nx.ep);
+  if(mr && mode==='spread'){
+    const M=pensionMoreBuild(P.buy, predSettings(), nx.ep*7919, mr);
+    P.more=M.more; P.moreInfo=M.moreInfo;
+  } else { P.more=[]; P.moreInfo=null; }
+  return P;
 }
 
 /* 판매율 추정 — 4경로 */
@@ -1106,10 +1182,21 @@ function renderDashPick(){
     + (note?`<p class="note" style="padding:10px 0 0">${note}</p>`:'');
 
   $('#dashAlt').innerHTML = alts.map((c,i)=>
-    `<div class="combo"><div class="k" style="font-size:20px">${i+1}′</div>
+    `<div class="combo"><div class="k" style="font-size:20px">${6+i}</div>
       <div>${ticketHTML(c.band,c.num,{sm:true,hi})}</div>
       <div class="m"><em>대체</em>${i+1}번 매진 시</div></div>`).join('')
     +'<p class="note" style="padding:10px 0 0">실시간 재고 조회는 불가 — 매진이면 대체 번호로. 1순위부터 시도하고 안 되면 다음으로 내려가세요.</p>';
+
+  // 11~20번 — 구조를 사실로만 적는다(확률·기대값 문구 없음). 분산 모드·more 가 있을 때만 보인다.
+  const MI=W.moreInfo, MB=$('#dashMoreBox');
+  if(W.rule!=='legacy' && mode==='spread' && W.more && W.more.length && MI){
+    MB.hidden=false;
+    $('#dashMore').innerHTML = W.more.map((c,i)=>
+      `<div class="combo"><div class="k" style="font-size:20px">${11+i}</div>
+        <div>${ticketHTML(c.band,c.num,{sm:true,hi:[5]})}</div>
+        <div class="m"><em>추가</em></div></div>`).join('')
+      + `<p class="note" style="padding:10px 0 0">${MI.lastDigits===10?'11~20번은 1~5번이 쓰지 않은 끝자리 5개를 두 장씩 써서, 20장 전체에 끝자리 0~9 가 모두 들어 있음. ':''}실측: 20장의 끝자리 ${MI.lastDigits}종 · 서로 다른 번호 사이 끝 2자리 겹침 ${MI.sfx2}쌍. ${MI.degraded?'후보가 모자라 일부 장의 십의 자리를 쓰이지 않은 숫자로 바꿈. ':''}구매 5,000원은 1~5번 그대로입니다.</p>`;
+  } else { MB.hidden=true; $('#dashMore').innerHTML=''; }
 
   renderDistStrip(mode, W.rule==='legacy'?dist:null);
 }

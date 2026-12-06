@@ -172,6 +172,16 @@ details.more summary{font-size:12px;color:var(--ink-60);font-weight:700;cursor:p
   <p class="note" style="padding-bottom:0"><b>연금 결과 파일이 아직 없습니다.</b> <span class="mono">brief/pension-history.json</span>이 생성되기 전이라 <b>「내 기록」의 연금</b> 당첨 확인은 전부 <b>「추첨 대기」</b>로 표시됩니다(로또는 정상 채점). 「추천 원장」의 연금은 원장에 이미 채점된 결과를 쓰므로 영향 없습니다.</p>
 </div>
 
+<a id="rounds"></a>
+<section id="roundsWrap">
+<h2>회차별 추천 · 당첨번호</h2>
+<div id="roundsBody"><p class="note">불러오는 중…</p></div>
+<div id="flowWrap" hidden>
+<h2>흐름 · 번호 추리기 <span style="text-transform:none;letter-spacing:0;font-weight:400;color:var(--ink-40)">(로또 · 재미용)</span></h2>
+<div id="flowBody"></div>
+</div>
+</section>
+
 <h2>내 기록</h2>
 <div class="kpi" id="kpiMine"></div>
 <p class="note" id="pendingMineNote" hidden></p>
@@ -197,7 +207,7 @@ details.more summary{font-size:12px;color:var(--ink-60);font-weight:700;cursor:p
 <div class="card flat">
   <p class="note">종목 4개가 매 회차 <b>그 직전 회차까지의 당첨번호만</b> 보고 줄을 내고, 펀드는 비중대로 고른 장수만큼 삽니다. ‘무작위’는 아무 규칙 없는 대조 종목입니다 — 다른 종목이 무작위와 비슷하면 규칙이 한 일은 없는 것입니다.</p>
   <p class="note">아래 ‘최근 50회’는 지금의 규칙을 과거 회차에 적용해 다시 만든 <b>재현(가정)</b>이고, 추첨 전에 실제로 낸 줄은 맨 아래 ‘실제 제시 일지’에 쌓입니다. 위 「내 기록」·「추천 원장」과는 합산하지 않습니다.</p>
-  <p class="note" style="padding-bottom:0">위 ‘추천 원장’과 이번 주 페이지의 A~E 는 당첨 때 나눠 갖는 인원을 줄이려는 기존 추천이고, 이 일지는 별도의 모의 매매입니다. <b>어느 줄이든 당첨 확률은 같습니다.</b></p>
+  <p class="note" style="padding-bottom:0">위 ‘추천 원장’과 이번 주 페이지의 1~5번은 당첨 때 나눠 갖는 인원을 줄이려는 기존 추천이고, 이 일지는 별도의 모의 매매입니다. <b>어느 줄이든 당첨 확률은 같습니다.</b></p>
 </div>
 <p class="note" id="tradeNotice" role="status" hidden></p>
 <div id="tradeBody" hidden>
@@ -322,7 +332,7 @@ details.more summary{font-size:12px;color:var(--ink-60);font-weight:700;cursor:p
 복권 구매는 감당할 수 있는 범위 안에서. 만 19세 미만은 구매할 수 없습니다.</p>
 </div>
 <script src="./rank-core.js" defer></script><script src="./lotto-trade.js" defer></script>
-<script src="./site.js" defer></script>
+<script src="./rounds-view.js" defer></script><script src="./site.js" defer></script>
 <script>
 "use strict";
 /* ══════════════════ 상수 ══════════════════ */

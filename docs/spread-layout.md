@@ -155,3 +155,18 @@ node scripts/check-spread.mjs --summary brief/latest-summary.json --week brief/w
         continue-on-error: true
         run: node scripts/check-spread.mjs --summary brief/latest-summary.json --week brief/week.json --history lotto-history.json --expect-spread-from 1248
 ```
+
+## 20줄 확장 — 11~20번 (MORE_RULES, 1254회~)
+
+r20 개편. 화면의 줄 이름은 숫자다(1~5번 구매 · 6~10번 · 11~20번). 코드 식별자·주석의 A~J 는 그대로다.
+
+- **1~10번은 바이트 그대로**다. `weeklyPicks()` 의 `combos`(10줄)는 변하지 않고, `more`(11~20번 10줄)·`moreLayout` 이 더해진다.
+- 규칙표 `MORE_RULES = [{ from:1254, name:'spread20', opts:{ tries, p1iters, restarts, kick, passes, eps, seed, kickTries } }]` 는 **덧붙이기만** 한다. 탐색 상수는 opts 에만 둔다(함수 안 기본값 없음). `moreFor(target)` 는 from<=target 인 마지막 항목 또는 null. null 이거나 `rule!=='portfolio'` 면 `more=[]`, `moreLayout=null`.
+- 하드 제약(20줄 전체): ① 1~10번 불변 ② 모든 번호를 2번 또는 3번 사용(120칸 = 3×30 + 2×15) ③ 어느 두 줄도 번호 2개 이상 겹치지 않음 ④ 11~20번에 역대 1등 조합 없음.
+- 2순위 목적: 11~20번의 u=max(zOf(줄), zFloor) 합 최소(`spreadComplete` 와 같은 기준, 역대 1등 줄은 +1000 벌점).
+- 알고리즘 `spreadMore(base10, target, opts)`: ① 1~10번의 번호별 사용 횟수 c 를 센다 ② 최종 횟수 t∈{2,3}(t≥c, 합 120)를 시드로 골라 새 60칸의 번호 목록을 만든다 ③ 줄 안 중복 없이, 기존·새 줄과 쌍이 겹치지 않는 줄에 탐욕으로 담는다(실패하면 다음 시도) ④ 겹침이 남으면 번호 맞바꾸기(횟수 불변)로 겹침만 줄이고, 겹침 0 이 되면 u 합을 줄이는 최선 개선 + 흔들기.
+- 결정성: 시계·`Math.random`·시간 예산 없음. 난수는 mulberry32(회차·시도 시드), 반복 횟수 고정, 동점은 작은 번호·작은 index. 새 캐시 전역 없음(weekly-brief·backfill·validate 의 reset 목록 불변).
+- `moreLayout = { name:'spread20', from, used, minUse, maxUse, maxOv, pairs, degraded }` — 20줄 실측. `degraded` 는 탐색이 겹침을 못 없앴거나, 11~20번에 역대 1등이 있거나, 1~10번이 이미 구조를 깼거나, 쓴 번호 ≠ 45 · 사용 횟수가 2~3 밖 · 최대 겹침 > 1 일 때 true. 이때 화면은 실측값을 적는다.
+- 화면(`index.html` 이번 주 카드): 1~20번 20줄. 구조만 사실로 적고 확률·기대·이론값은 쓰지 않는다(규칙 9).
+- 실측(sim-lotto 1000~1253회의 1~5번 + `spreadComplete`): 1~10번 정상 252회 중 20줄 구조 완전 충족 252회(100%), 1~10번이 깨진 2회(1097·1171)도 충족. 한 회차 소요 중앙값 약 83ms, 최대 약 140ms. 같은 시험 2회 11~20번 바이트 동일.
+- 1~10번에 겹침 2 이상이 이미 있어도(옛 규칙·깨진 주) 겹침 비용은 «새 줄이 더한 겹침»만 잰다. 끝내 못 없애면 겹침을 늘리지 않는 범위에서 u·역대 1등 벌점만 줄이고 `solved=false`(→ degraded)로 돌려준다. 탐색 상수는 opts(`kickTries` 포함)에만 둔다. 합성 시험(1~5번 두 줄이 2개 공유, 1000~1253회): 254회 모두 solved, 11~20번의 역대 1등 0줄.
