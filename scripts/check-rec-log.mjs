@@ -90,7 +90,7 @@ function readJSON(p, label) {
 function loadPrev(o, relFile) {
   if (o.prev !== null) {
     let t; try { t = fs.readFileSync(path.resolve(root0, o.prev), 'utf8'); } catch (e) { fatal(`--prev 를 읽을 수 없음: ${e.message}`); }
-    try { return { kind: 'file', doc: JSON.parse(t) }; } catch (e) { fatal(`--prev JSON 이 깨져 있음: ${e.message}`); }
+    try { return { kind: 'file', text: t, doc: JSON.parse(t) }; } catch (e) { fatal(`--prev JSON 이 깨져 있음: ${e.message}`); }
   }
   if (o.prevGit !== null) {
     const rel = relFile.split(path.sep).join('/');
@@ -100,7 +100,7 @@ function loadPrev(o, relFile) {
     try { listed = git(['ls-tree', '--name-only', o.prevGit, '--', rel]).trim(); } catch (e) { fatal(`git ls-tree 실패: ${e.message}`); }
     if (!listed) return { kind: 'first' };                   // REF 에 파일이 없음 = 처음
     let t; try { t = git(['show', `${o.prevGit}:${rel}`]); } catch (e) { fatal(`git show ${o.prevGit}:${rel} 실패`); }
-    try { return { kind: 'git', doc: JSON.parse(t) }; } catch (e) { fatal(`이전 판(git ${o.prevGit}) JSON 이 깨져 있음`); }
+    try { return { kind: 'git', text: t, doc: JSON.parse(t) }; } catch (e) { fatal(`이전 판(git ${o.prevGit}) JSON 이 깨져 있음`); }
   }
   return { kind: 'none' };
 }
@@ -221,6 +221,18 @@ for (const kind of ['lotto', 'pension']) {
   want[kind] = lines;
 }
 
+/* 행 원문 줄(섹션별, 끝 쉼표 제외) — 한 행 = 한 줄. K4 는 이 문자열을 그대로 비교한다 */
+function rawRows(text) {
+  const out = { lotto: [], pension: [] }; let cur = null;
+  for (const ln of text.split('\n')) {
+    if (ln === ' "lotto": {') cur = 'lotto'; else if (ln === ' "pension": {') cur = 'pension';
+    else if (cur && ln.startsWith('   {')) out[cur].push(ln.slice(3).replace(/,$/, ''));
+  }
+  return out;
+}
+const craw = rawRows(rawText), praw = prev.text ? rawRows(prev.text) : { lotto: [], pension: [] };
+for (const kind of ['lotto', 'pension']) if (craw[kind].length !== doc[kind].rows.length) err('K2', `${kind}: 행 원문 줄 수(${craw[kind].length}) ≠ rows(${doc[kind].rows.length}) — 한 행 = 한 줄 형식이 아님`);
+
 /* K4·K5 이전 판 대조 + 새 행 = 요약 */
 for (const kind of ['lotto', 'pension']) {
   const s = doc[kind], key = KEYS[kind], n = next[kind];
@@ -233,7 +245,8 @@ for (const kind of ['lotto', 'pension']) {
       if (s.rows.length < oldLen) err('K4', `${kind}: 행이 줄었음(이전 ${oldLen} → ${s.rows.length}) — 행 삭제 금지`);
       if (pdoc.from !== s.from) err('K4', `${kind}: from 이 바뀜(${pdoc.from} → ${s.from})`);
       for (let i = 0; i < Math.min(oldLen, s.rows.length); i++) {
-        if (JSON.stringify(pdoc.rows[i]) !== JSON.stringify(s.rows[i])) err('K4', `${kind}: 이전 행 ${i + 1}(r=${pdoc.rows[i] && pdoc.rows[i].r})이 바뀜 — append-only 위반`);
+        if (praw[kind][i] !== craw[kind][i]) err('K4', `${kind}: 이전 행 ${i + 1}(r=${pdoc.rows[i] && pdoc.rows[i].r})의 원문 줄이 바뀜(공백 하나도 안 됨) — append-only 위반`);
+        else if (JSON.stringify(pdoc.rows[i]) !== JSON.stringify(s.rows[i])) err('K4', `${kind}: 이전 행 ${i + 1}(r=${pdoc.rows[i] && pdoc.rows[i].r})이 바뀜 — append-only 위반`);
       }
     }
   }
@@ -242,6 +255,8 @@ for (const kind of ['lotto', 'pension']) {
   const newRows = s.rows.slice(prev.kind === 'first' ? 0 : oldLen);
   const last = s.rows[s.rows.length - 1].r;
   if (Number.isInteger(n)) {
+    for (const row of s.rows) if (row.src === 'git' && row.r >= n) err('K5', `${kind}: git 씨앗 행 r=${row.r} 이 요약 회차(${n}) 이상 — 씨앗은 그보다 작은 회차만`);
+    if (prev.kind === 'first') for (const row of s.rows) if (row.r === n && row.src !== 'ci') err('K5', `${kind}: 처음 장부의 r=${n} 행은 src ci 여야 함`);
     if (n > last) err('K5', `${kind}: 요약 회차(${n}) 행이 장부에 없음(마지막 ${last})`);
     if (n < last) note(`${kind}: 요약 회차(${n}) < 장부 마지막(${last}) — 역행 요약, 새로 적은 행 없음이 정상`);
     const rowN = s.rows.find((x) => x.r === n);

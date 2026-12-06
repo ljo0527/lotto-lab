@@ -144,16 +144,30 @@ function seedFromGit(root, next, dateOf) {
 
 /* ═════════════ 직렬화 — rows 는 한 줄에 한 행(git 차이를 작게) ═════════════ */
 function serialize(doc) {
-  const sec = (s) => `{\n  "from": ${JSON.stringify(s.from)},\n  "rows": [\n${s.rows.map((r) => '   ' + JSON.stringify(r)).join(',\n')}\n  ]\n }`;
+  const sec = (s) => `{\n  "from": ${JSON.stringify(s.from)},\n  "rows": [\n${s.raw.map((r) => '   ' + r).join(',\n')}\n  ]\n }`;
   return `{\n "v": ${doc.v},\n "kind": ${JSON.stringify(doc.kind)},\n "generated": ${JSON.stringify(doc.generated)},\n "note": ${JSON.stringify(doc.note)},\n "lotto": ${sec(doc.lotto)},\n "pension": ${sec(doc.pension)}\n}\n`;
 }
 
+/* 행 원문: 섹션별로 «   {…}» 한 줄씩(끝 쉼표 제외). 이미 있던 행은 이 원문 그대로 다시 내보낸다(바이트 불변) */
+function rawRowLines(text) {
+  const out = { lotto: [], pension: [] }; let cur = null;
+  for (const ln of text.split('\n')) {
+    if (ln === ' "lotto": {') cur = 'lotto'; else if (ln === ' "pension": {') cur = 'pension';
+    else if (cur && ln.startsWith('   {')) out[cur].push(ln.slice(3).replace(/,$/, ''));
+  }
+  return out;
+}
 function loadExisting(p) {
   if (!fs.existsSync(p)) return null;
-  let d;
-  try { d = JSON.parse(fs.readFileSync(p, 'utf8')); } catch (e) { throw new Fail(`기존 ${p} 가 깨져 있어 덮어쓰지 않습니다: ${e.message}`); }
+  let d, text;
+  try { text = fs.readFileSync(p, 'utf8'); d = JSON.parse(text); } catch (e) { throw new Fail(`기존 ${p} 가 깨져 있어 덮어쓰지 않습니다: ${e.message}`); }
   const okSec = (s) => s && Number.isInteger(s.from) && Array.isArray(s.rows) && s.rows.length > 0 && s.rows[0].r === s.from && s.rows.every((r, i) => r && Number.isInteger(r.r) && (!i || r.r > s.rows[i - 1].r));
   if (!d || d.v !== 1 || d.kind !== 'rec-log' || !okSec(d.lotto) || !okSec(d.pension)) throw new Fail(`기존 ${p} 의 형식이 맞지 않아 덮어쓰지 않습니다(v·kind·from·rows 오름차순)`);
+  const raw = rawRowLines(text);
+  for (const k of ['lotto', 'pension']) {
+    if (raw[k].length !== d[k].rows.length || raw[k].some((l, i) => JSON.stringify(JSON.parse(l)) !== JSON.stringify(d[k].rows[i]))) throw new Fail(`기존 ${p} 의 ${k} 행이 «한 행 = 한 줄» 형식이 아니라 덮어쓰지 않습니다`);
+    d[k].raw = raw[k];
+  }
   return d;
 }
 
@@ -200,7 +214,8 @@ function main(o) {
     else notice('--no-seed: 씨앗을 만들지 않음');
     doc = { v: 1, kind: 'rec-log', generated: nowIso, note: NOTE,
       lotto: { from: next.lotto, rows: [] }, pension: { from: next.pension, rows: [] } };
-    if (seeds) for (const k of ['lotto', 'pension']) { doc[k].rows = seeds[k]; if (seeds[k].length) doc[k].from = seeds[k][0].r; }
+    if (o.seed && !seeds && process.env.GITHUB_ACTIONS === 'true') throw new Fail('CI 에서 새 장부를 만들어야 하는데 git 이력을 읽을 수 없습니다(얕은 클론 등) — 장부를 쓰지 않습니다. checkout 에 fetch-depth: 0 이 필요합니다');
+    for (const k of ['lotto', 'pension']) { doc[k].rows = seeds ? seeds[k] : []; if (doc[k].rows.length) doc[k].from = doc[k].rows[0].r; doc[k].raw = doc[k].rows.map((r) => JSON.stringify(r)); }
     changed = true;
   }
 
@@ -219,7 +234,7 @@ function main(o) {
     if (cut === null) throw new Fail(`${kind} ${r}회 추첨일(week.json drawDate)이 8자리 숫자가 아님: 늦음 판정 불가`);
     const row = { r, made: nowIso, late: nowMs >= cut, src: 'ci' };
     row[key] = want[kind];
-    sec.rows.push(row); added[kind]++; changed = true;
+    sec.rows.push(row); sec.raw.push(JSON.stringify(row)); added[kind]++; changed = true;
     if (row.late) warn(`${kind} ${r}회 행이 마감 뒤에 적혔습니다(late=true)`);
   }
 
@@ -228,7 +243,8 @@ function main(o) {
   doc.generated = nowIso;
   const text = serialize(doc);
   if (Buffer.byteLength(text) >= MAX_BYTES) throw new Fail(`장부가 1MB 에 닿았습니다(${Buffer.byteLength(text)}바이트) — 장부 갈아타기를 소유자와 정하세요`);
-  if (JSON.stringify(JSON.parse(text)) !== JSON.stringify(doc)) throw new Fail('직렬화가 값을 바꿨습니다(되읽기 불일치)');
+  const plain = (d) => JSON.stringify({ v: d.v, kind: d.kind, generated: d.generated, note: d.note, lotto: { from: d.lotto.from, rows: d.lotto.rows }, pension: { from: d.pension.from, rows: d.pension.rows } });
+  if (plain(JSON.parse(text)) !== plain(doc)) throw new Fail('직렬화가 값을 바꿨습니다(되읽기 불일치)');
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   const tmp = `${outPath}.tmp-${process.pid}`;
   try { fs.writeFileSync(tmp, text); fs.renameSync(tmp, outPath); }
@@ -244,7 +260,9 @@ try {
   else main(o);
 } catch (e) {
   code = 1;
-  console.log(`::error title=${TITLE}::${esc(e instanceof Fail ? e.message : '예기치 않은 오류: ' + (e && e.message))}`);
+  const msg = e instanceof Fail ? e.message : '예기치 않은 오류: ' + (e && e.message);
+  console.log(`::error title=${TITLE}::${esc(msg)}`);
+  console.error(`rec-log 실패: ${msg}`);                   // 워크플로가 stderr 꼬리(/tmp/reclog.err)를 실패 주석에 싣는다
 } finally {
   const f = process.env.GITHUB_OUTPUT;
   if (f) { try { fs.appendFileSync(f, `wrote=${state.wrote}\n`); } catch (e) { warn('GITHUB_OUTPUT 에 쓸 수 없음: ' + e.message); } }

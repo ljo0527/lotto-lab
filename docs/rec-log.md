@@ -43,6 +43,8 @@
 - 실측(main `5f3a23d`, 커밋 40개): 로또 15행(1239~1253) · 연금 14행(331~344) + 이번 1254·345 의 `ci` 행.
 - 얕은 클론·git 이 아님이면 씨앗을 건너뛰고 `::warning`(`ci` 행만 적힌다). 씨앗은 파일이 없을 때만 만들므로 나중에 이력을 늘려도 채워지지 않는다 — 워크플로 checkout 에 `fetch-depth: 0`.
 - `--no-seed` 로 끌 수 있다(시험용).
+- **CI 가드**: 새 장부를 만들 차례인데 git 이 얕거나 없고 `--no-seed` 가 아니면, `GITHUB_ACTIONS=true` 에서는 쓰지 않고 `::error`(fetch-depth: 0 안내) 후 exit 1. 로컬은 경고 후 `ci` 행만 적고 진행한다.
+- **git 행의 `made` 는 커밋 시각이다.** 봇이 아닌 초기 커밋은 공개(push) 시각을 보장하지 않는다. 씨앗은 버리지 않고, 화면이 `src:"git"` 를 «게시 기록»(git 커밋 시각 기준), `src:"ci"` 를 «추첨 전 기록», late 를 «늦은 기록»(우선)으로 나눠 보인다(화면은 R 갈래 몫).
 - 외부 접속 없음: git 은 로컬 저장소만 읽는다.
 
 ## 5. 독립 검증 (`check-rec-log.mjs`, 생성기를 가져오지 않음)
@@ -50,8 +52,8 @@
 `--root . --file brief/rec-log.json --summary … --week … --history lotto-history.json --pension-history brief/pension-history.json [--prev-git HEAD | --prev <파일>]` · exit 0/1.
 - K1 스키마(허용 키만, ISO, `@` 없음) · K2 행 형식(r 오름차순·from·src/sha·개수·줄 유효성)
 - K3 요약 = week(요약 next = week round, 요약 줄 = week 의 buy+spares(+more) / buy+alts(+more))
-- K4 append-only(이전 판 행이 그대로 앞부분, 행 삭제·from 변경 거부) — `--prev-git HEAD` 에 파일이 없으면 «처음» 으로 보고 생략, `--prev` 는 로컬 시험용
-- K5 새 행 = 요약(새 행은 `ci` · r = 요약 next · 줄 = picks(+more) · 한 번에 1행). 이미 있던 행이 요약과 다르면 경고만(처음 값 유지 원칙). next 가 장부 마지막보다 크면 누락 오류, 작으면 notice(역행)
+- K4 append-only(이전 판 행의 **원문 한 줄(끝 쉼표 제외)** 이 현재 판 앞부분과 문자열로 같아야 한다 — 공백 하나도 안 됨. 값 비교는 보조. 행 삭제·from 변경 거부) — `--prev-git HEAD` 에 파일이 없으면 «처음» 으로 보고 생략, `--prev` 는 로컬 시험용
+- K5 모든 판에서 `src:"git"` 행의 r 은 요약 next 보다 작아야 하고, «처음» 장부의 r = next 행은 `ci` 여야 한다. 새 행 = 요약(새 행은 `ci` · r = 요약 next · 줄 = picks(+more) · 한 번에 1행). 이미 있던 행이 요약과 다르면 경고만(처음 값 유지 원칙). next 가 장부 마지막보다 크면 누락 오류, 작으면 notice(역행)
 - K6 late 재계산(추첨일을 이력에서 못 찾으면 경고로 건너뜀)
 - K7 git 행 대조: `git show <sha>:brief/latest-summary.json` 의 next 와 줄이 같고, 그 회차에서 가장 이른 커밋이고, made = 커밋 시각. 얕은 클론·sha 없음이면 notice 로 건너뜀
 - K8 크기(<1MB) · LF · BOM 없음 · 끝 줄바꿈
@@ -83,4 +85,7 @@ $N scripts/check-rec-log.mjs --root . --file .lab/r20/log/t1/brief/rec-log.json 
    --history lotto-history.json --pension-history brief/pension-history.json [--prev <이전 파일> | --prev-git HEAD]
 ```
 - `--out` 을 빼면 추적 파일 `brief/rec-log.json` 에 쓴다 — 시험엔 반드시 `--out`. 첫 장부는 CI 가 만든다(로컬 계산본을 커밋하지 않는다).
+- 변조 시험(모두 `--prev` 와 함께 exit 1 이어야 함): 옛 행 한 글자 변경 · **옛 행에 공백만 추가(`{"r":1241, "made"`)** · from 변경 · 행 삭제 · 새 행 ≠ 요약 · `src:"git"` 행의 r ≥ next · «처음» 장부에서 r = next 행이 `git`.
+- 생성기는 기존 파일의 행 원문 줄을 그대로 다시 내보낸다(손으로 공백을 넣은 옛 행도 새 행을 붙일 때 바이트 불변). 새 행만 직렬화한다.
+- CI 가드 시험: 얕은 클론(`--root <클론>`)에 `GITHUB_ACTIONS=true` → exit 1·파일 없음, stderr 에도 한 줄(워크플로가 stderr 꼬리를 실패 주석에 싣는다).
 - 얕은 클론 시험: `git clone --depth 1 file:///<저장소 절대 경로> <빈 폴더>` 뒤 `--root <그 폴더>`(네트워크 아님).
