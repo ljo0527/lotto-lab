@@ -1440,17 +1440,17 @@ const structRows=A.strats.map(k=>{
   </tr>`;}).join('');
 const anyStruct=A.strats.some(k=>P[k].pAnyTheory!=null||P[k].ev5Model!=null);
 const pR=P.random;
-const CKN={constraint:'A~E 쌍별 겹침 · 완화 없음',budget:'EV 예산 (평균 u ≤ 상한)',pAnyBeatsMinshare:'P(1게임↑) > 분배 최소 5줄',
+const CKN={constraint:'1~5번 쌍별 겹침 · 완화 없음',budget:'EV 예산 (평균 u ≤ 상한)',pAnyBeatsMinshare:'P(1게임↑) > 분배 최소 5줄',
   zGain:'원 z 이득 손실 (참고)',ev5VsMinshare:'EV/5,000원 ÷ 분배 최소 5줄',hitsPerGame:'게임당 일치 = 0.8',
-  cover5disjoint:'정확 계산 · 완전분산 5줄',cover1:'정확 계산 · 1줄',pAnyApprox:'근사 오차 (이번 주 A~E)',
-  lineEV1:'₩ 공식 · 평균 인기 1줄 = 500원',repro:'원장의 A~E 재현 (그 회차 규칙)',reproPool:'검증 풀 = 사이트 추천 풀',
+  cover5disjoint:'정확 계산 · 완전분산 5줄',cover1:'정확 계산 · 1줄',pAnyApprox:'근사 오차 (이번 주 1~5번)',
+  lineEV1:'₩ 공식 · 평균 인기 1줄 = 500원',repro:'원장의 1~5번 재현 (그 회차 규칙)',reproPool:'검증 풀 = 사이트 추천 풀',
   weeklyRule:'이번 주 규칙 = 규칙표',recordGrader:'기록 페이지 채점기 = 원본'};
 const ckVal=v=>v==null?'—':(typeof v==='object'?Object.entries(v).map(([k,x])=>`${SNAME[k]?SNAME[k].replace(/ \(.*\)$/,''):k} ${x}`).join(' · '):String(v));
 const ckList=Object.entries(A.checks||{});
 const ckPass=ckList.filter(([,c])=>c.ok===true).length, ckHardFail=ckList.filter(([,c])=>c.ok===false&&!c.soft).length;
 const checkRows=ckList.map(([k,c])=>`<tr><td>${CKN[k]||k}</td>
   <td class="num">${c.ok==null?'—':c.ok?'<span class="tg o">통과</span>':(c.soft?'<span class="tg n">참고</span>':'<span class="tg s">실패</span>')}</td>
-  <td class="ck">${esc(ckVal(c.value))}<br><small>기준 ${esc(c.want)}</small></td></tr>`).join('');
+  <td class="ck">${esc(ckVal(c.value))}<br><small>기준 ${esc(String(c.want).replace(/A~E/g,'1~5번'))}</small></td></tr>`).join('');
 
 const tiers=cal.tiers||{};
 const tierRow=(lab,t)=>t?`<tr><td>${lab}</td><td class="num">${sgn(t.b,3)}</td><td class="num">${t.se.toFixed(3)}</td>
@@ -1634,7 +1634,7 @@ ${sp.distinctFail?`<b>끝자리 중복 ${sp.distinctFail}회</b> — 분산 규�
 평균 수령의 이론 범위가 넓은 것은 1·2등(수억~수십억) 꼬리 때문입니다 — 수백 주로는 평균 수령을 판별할 수 없습니다.</div></div>`:''}
 
 <h2>추천 원장 — 추천 5+5를 매주 샀다면</h2>
-<p class="note">자동 계산은 내가 실제로 무엇을 샀는지 모릅니다. 이 원장은 <b>«그 주 추천(로또 A~E 5게임 + 연금 1~5 5장)을 샀다면»</b>의 기록입니다.
+<p class="note">자동 계산은 내가 실제로 무엇을 샀는지 모릅니다. 이 원장은 <b>«그 주 추천(로또 1~5번 5게임 + 연금 1~5번 5장)을 샀다면»</b>의 기록입니다.
 추천이 회차 번호를 시드로 결정되므로 자동으로 적히고, 추첨이 끝나면 페이지의 등수 판정으로 채점됩니다.
 내가 실제로 산 기록은 <a href="./record.html">기록</a>에서 봅니다. 주간 ${led.config.lottoGames}게임 + 연금 ${led.config.pensionTickets}장 = ${fmtN((led.config.lottoGames+led.config.pensionTickets)*1000)}원.</p>
 <div class="card"><div class="scroll"><table>
