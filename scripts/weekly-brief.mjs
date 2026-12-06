@@ -227,14 +227,17 @@ async function readPension(browser, base, pension, lotto){
     const prevBuyGraded = (prevW.buy||[]).map(gradeIt);
     const prevAltsGraded = (prevW.alts||[]).map(gradeIt);
     const prevAllGraded = (prevW.picks||prevW.buy.concat(prevW.alts||[])).map(gradeIt);
+    const prevMoreGraded = (Array.isArray(prevW.more)?prevW.more:[]).map(gradeIt);   // r20: 그 주에 11~20번이 있었으면 같이 채점
 
     const cnt=last.cnt||{};
     return {
       settings:S, last, next:{ep:nx.ep,date:nx.date},
       mode: nextW.mode || modeConst, rule: nextW.rule || 'portfolio',
       buy: nextW.buy, alts: nextW.alts||[], fallback: nextW.fallback||null,
+      more: Array.isArray(nextW.more) ? nextW.more.map(c=>({band:c.band,num:c.num})) : [],   // r20(PLAN §4): 11~20번. 엔진이 안 주면 []
+      moreInfo: nextW.moreInfo || null,
       planSpread, planSet,
-      prevPicks: prevAllGraded, prevBuy: prevBuyGraded, prevAlts: prevAltsGraded,
+      prevPicks: prevAllGraded, prevBuy: prevBuyGraded, prevAlts: prevAltsGraded, prevMore: prevMoreGraded,
       bt:{rate:bt.rateD,base:bt.baseD,ci:bt.ciD,p:bt.pD,n:bt.totD,from:bt.start,to:bt.end},
       btPrevRate: btPrev? btPrev.rateD : null,
       tops, bTop, rounds: rows.length,
@@ -285,15 +288,17 @@ async function readLotto(browser, base, pension, lotto){
       if(hit===6) return 1; if(hit===5&&bonus) return 2; if(hit===5) return 3;
       if(hit===4) return 4; if(hit===3) return 5; return 0;
     };
-    const graded = prev.combos.map(c=>{
+    const gradeOne=c=>{
       const hit=c.filter(n=>last.n.includes(n)).length;
       const bonus=c.includes(last.b);
       const g=gradeLine(c,last);
       return {c,hit,bonus,g};
-    });
+    };
+    const graded = prev.combos.map(gradeOne);
     const prevBuyGraded=graded.slice(0,5), prevSparesGraded=graded.slice(5,10);
+    const prevMoreGraded=(Array.isArray(prev.more)?prev.more:[]).map(gradeOne);   // r20: 그 주에 11~20번이 있었으면 같이 채점
 
-    // 이번 주 구매 5게임(A~E) / 예비 5게임(F~J)
+    // 이번 주 구매 5게임(1~5번) / 예비 5게임(6~10번)
     const buy5=W.combos.slice(0,5), spares5=W.combos.slice(5,10);
 
     // 정확 분포(coverExact) — PORTFOLIO 로직이 반영된 뒤에만(typeof 가드). D1 §2/§4.
@@ -350,7 +355,7 @@ async function readLotto(browser, base, pension, lotto){
         if(a0.length) med52=a0[Math.floor((a0.length-1)/2)];
       }catch(e){}
     }
-    // 겹침 — 이번 주 추천(A~E) 번호 전체와 직전 당첨번호 6개의 교집합 크기
+    // 겹침 — 이번 주 추천(1~5번) 번호 전체와 직전 당첨번호 6개의 교집합 크기
     const buyUnion=new Set(buy5.flat());
     const overlapK = last ? last.n.filter(n=>buyUnion.has(n)).length : 0;
 
@@ -359,7 +364,9 @@ async function readLotto(browser, base, pension, lotto){
       target:W.round, picks:W.combos, buy:buy5, spares:spares5,
       rule: W.rule || (W.portfolio ? 'portfolio' : 'legacy'), degraded: W.portfolio ? !!W.portfolio.degraded : null,
       layout: W.layout || null, prevLayout: prev.layout || null,   // 갈래 배치(index.html LAYOUT_RULES) — 옛 index.html 이면 null
-      prevPicks: graded, prevBuy:prevBuyGraded, prevSpares:prevSparesGraded, prevTarget:prev.round,
+      more: Array.isArray(W.more) ? W.more : [], moreLayout: W.moreLayout || null,   // r20(PLAN §3): 11~20번 10줄 + 20줄 구조 실측. 엔진이 안 주면 []·null
+      prevMoreLayout: prev.moreLayout || null,
+      prevPicks: graded, prevBuy:prevBuyGraded, prevSpares:prevSparesGraded, prevMore:prevMoreGraded, prevTarget:prev.round,
       agree: F&&F.agree!=null?F.agree:null,
       cover, p0, evBuy, evRandom: 5*500, evCalib,
       randomP4, randomP4Exact: !!randomCover,
@@ -496,28 +503,33 @@ function median(arr){
 
 /* 카드 하나(로또 또는 연금)의 슬립/토글/액션을 담는 마크업 조각들을 만든다. */
 function lottoBuyCard(L, meta, honesty){
-  const rows5=L.buy.map((c,i)=>{
+  /* 줄 이름은 숫자(1~20번)다 — 1~5번 이번 주 구매 · 6~10번 · 11~20번(r20, PLAN §0-2) */
+  const lineRow=(c,k)=>{
     const s=c.reduce((a,b)=>a+b,0), odd=c.filter(n=>n%2).length;
-    return `<div class="slip-row"><span class="slip-k">${'ABCDE'[i]}</span>
+    return `<div class="slip-row"><span class="slip-k">${k}</span>
       <span class="balls">${c.map(n=>ball(n,true)).join('')}</span>
       <span class="slip-meta mono">합 ${s} · 홀${odd}:짝${6-odd}</span></div>`;
-  }).join('');
-  const spareRows=L.spares.map((c,i)=>{
-    const s=c.reduce((a,b)=>a+b,0), odd=c.filter(n=>n%2).length;
-    return `<div class="slip-row"><span class="slip-k">${'FGHIJ'[i]}</span>
-      <span class="balls">${c.map(n=>ball(n,true)).join('')}</span>
-      <span class="slip-meta mono">합 ${s} · 홀${odd}:짝${6-odd}</span></div>`;
-  }).join('');
-  /* F~J 접이 제목 — 갈래(spread) 회차면 10줄 구조를 사실 그대로(못 지켰으면 실측값), 아니면 예전 «예비» 문구 */
+  };
+  const rows5=L.buy.map((c,i)=>lineRow(c,i+1)).join('');
+  const spareRows=L.spares.map((c,i)=>lineRow(c,i+6)).join('');
+  const moreRows=(L.more||[]).map((c,i)=>lineRow(c,i+11)).join('');
+  /* 6~10번 접이 제목 — 갈래(spread) 회차면 10줄 구조를 사실 그대로(못 지켰으면 실측값), 아니면 예전 «예비» 문구 */
   const spreadOn=!!(L.layout && L.layout.name==='spread');
-  /* 쓴 번호 45개·최대 겹침 ≤1 인데 겹침 1인 쌍이 15개가 아니면 A~E 가 한 번호를 3번 이상 쓴 주다(쌍 수 = Σ C(사용 횟수, 2), 합계 60칸) — index.html spNote 와 같은 규칙 */
-  const spNote=(x)=>(x.used===45 && x.maxOv<=1 && x.pairs!==15) ? ' · 한 번호를 3번 이상 씀(A~E)' : '';
-  const spareTitle=!spreadOn ? '예비 F~J — A~E 중 마음에 안 드는 줄 대신'
-    : L.layout.degraded ? `F~J — A~E 와 함께 10줄 · 쓴 번호 ${L.layout.used}개 · 최대 겹침 ${L.layout.maxOv}개${spNote(L.layout)} (이번 주는 일부 조건 미달)`
-    : 'F~J — A~E 와 같이 10줄을 사면 45개 번호를 모두 나눠 씀 · 어느 두 줄도 번호 2개 이상 겹치지 않음';
+  /* 쓴 번호 45개·최대 겹침 ≤1 인데 겹침 1인 쌍이 15개가 아니면 1~5번이 한 번호를 3번 이상 쓴 주다(쌍 수 = Σ C(사용 횟수, 2), 합계 60칸) — index.html spNote 와 같은 규칙 */
+  const spNote=(x)=>(x.used===45 && x.maxOv<=1 && x.pairs!==15) ? ' · 한 번호를 3번 이상 씀(1~5번)' : '';
+  const spareTitle=!spreadOn ? '6~10번 예비 — 1~5번 중 마음에 안 드는 줄 대신'
+    : L.layout.degraded ? `6~10번 — 1~5번과 함께 10줄 · 쓴 번호 ${L.layout.used}개 · 최대 겹침 ${L.layout.maxOv}개${spNote(L.layout)} (이번 주는 일부 조건 미달)`
+    : '6~10번 — 1~5번과 같이 10줄을 사면 45개 번호를 모두 나눠 씀 · 어느 두 줄도 번호 2개 이상 겹치지 않음';
+  /* 11~20번 접이 제목 — 엔진이 20줄 구조 실측(moreLayout)을 주면 그대로, 못 지켰으면 실측값. 구조를 사실로만 적는다 */
+  const moreOn=!!(L.more && L.more.length);
+  const ML=L.moreLayout;
+  const moreTitle=!moreOn ? ''
+    : !ML ? '11~20번 — 1~10번과 함께 20줄'
+    : ML.degraded ? `11~20번 — 1~10번과 함께 20줄 · 쓴 번호 ${ML.used}개 · 번호마다 ${ML.minUse}~${ML.maxUse}회 씀 · 최대 겹침 ${ML.maxOv}개 (이번 주는 일부 조건 미달)`
+    : '11~20번 — 1~10번과 같이 20줄을 사면 45개 번호를 모두 2~3번씩 씀 · 어느 두 줄도 번호 2개 이상 겹치지 않음';
   const drawYmd=meta.lottoDrawYmd;
   const copyText=[`로또 6/45 제${L.target}회 (${mmdd(drawYmd)} ${wdOf(drawYmd)})`,
-    ...L.buy.map((c,i)=>`${'ABCDE'[i]} ${c.map(n=>String(n).padStart(2,'0')).join(' ')}`)].join('\\n');
+    ...L.buy.map((c,i)=>`${i+1} ${c.map(n=>String(n).padStart(2,'0')).join(' ')}`)].join('\\n');
 
   let distHTML='';
   if(L.cover){
@@ -535,7 +547,7 @@ function lottoBuyCard(L, meta, honesty){
     <div><b>로또 6/45</b> · 제${L.target}회 · ${mmdd(drawYmd)}(${wdOf(drawYmd)}) 20:35 추첨</div>
     <span class="chip" data-countdown data-kind="lotto" data-drawymd="${drawYmd}">계산 중…</span>
   </div>
-  <div class="slip-hd mono">A~E 5게임 · 5,000원</div>
+  <div class="slip-hd mono">1~5번 이번 주 구매 5게임 · 5,000원</div>
   <div class="slip">${rows5}</div>
   <div class="actions">
     <button class="btn" data-act="copy" data-kind="lotto" data-text="${escAttr(copyText)}">번호 복사</button>
@@ -544,6 +556,7 @@ function lottoBuyCard(L, meta, honesty){
     <a class="btn" href="./index.html#sheet">마크시트</a>
   </div>
   <details><summary>${spareTitle}</summary><div class="slip">${spareRows}</div></details>
+  ${moreOn?`<details data-more><summary>${moreTitle}</summary><div class="slip">${moreRows}</div></details>`:''}
   <p class="honest">1등 확률은 1/8,145,060 그대로입니다. 바뀌는 건 당첨 시 나눠 갖는 인원이며,
     검증 보드 walk-forward 실측 효과는 <b>${honesty.label}</b>입니다 → <a href="./validate.html">검증</a>.
     ${L.degraded?'<span class="tag sig">주의 · 이번 주는 다양성 제약을 일부 완화했습니다</span>':''}</p>
@@ -559,8 +572,8 @@ function pensionBuyCard(P, meta){
   const spreadAlts = (P.planSpread && P.planSpread.alts) || (P.mode==='spread'? P.alts : []);
   const setAlts = (P.planSet && P.planSet.alts) || (P.mode==='set'? P.alts : []);
 
-  const ticketRows=(list,hiLast)=>(list||[]).map((t,i)=>
-    `<div class="slip-row"><span class="slip-k">${i+1}</span>
+  const ticketRows=(list,hiLast,off=0)=>(list||[]).map((t,i)=>
+    `<div class="slip-row"><span class="slip-k">${i+1+off}</span>
       <span class="tk"><span class="bnd">${t.band}</span><span class="bndlabel">조</span>
       ${digits(t.num, hiLast?[5]:null)}</span></div>`).join('');
 
@@ -578,6 +591,13 @@ function pensionBuyCard(P, meta){
       <tr><td>최대 당첨금</td><td class="num">${cell(spreadDist&&spreadDist.max,eok)}</td><td class="num">${cell(setDist&&setDist.max,eok)}</td><td class="num">—</td></tr>
     </tbody></table>`;
 
+  /* 11~20번 접이 제목 — 엔진이 구조 실측(moreInfo)을 주면 그대로, 못 지켰으면 실측값. 구조를 사실로만 적는다(r20, PLAN §4) */
+  const moreOn=!!(P.more && P.more.length);
+  const MI=P.moreInfo;
+  const moreTitle=!moreOn ? ''
+    : !MI ? '11~20번 — 1~10번과 함께 20장'
+    : MI.degraded ? `11~20번 — 1~10번과 함께 20장 · 끝자리 ${MI.lastDigits}가지 · 끝 2자리 겹침 ${MI.sfx2}쌍 (이번 주는 일부 조건 미달)`
+    : '11~20번 — 1~10번과 함께 20장 · 끝자리 0~9를 모두 씀 · 번호들의 끝 2자리가 서로 겹치지 않음';
   const copyText=(mode,list)=>[`연금복권720+ 제${P.next.ep}회 (${mmdd(drawYmd)} ${wdOf(drawYmd)}) — ${mode==='set'?'세트':'분산'}`,
     ...(list||[]).map((t,i)=>`${i+1} ${t.band}조 ${t.num}`)].join('\\n');
 
@@ -601,12 +621,15 @@ function pensionBuyCard(P, meta){
     <button class="btn" data-act="buy" data-kind="pension" data-round="${P.next.ep}">샀어요</button>
     <a class="btn" href="./pension.html">연금 상세</a>
   </div>
-  <details><summary>품절 시 대체 6~10</summary>
+  <details><summary>품절 시 대체 6~10번</summary>
     <div class="slip" data-pension-alts data-spread='${JSON.stringify(spreadAlts||[])}' data-set='${JSON.stringify(setAlts||[])}'>
-      ${ticketRows(P.mode==='set'?setAlts:spreadAlts, P.mode!=='set')}
+      ${ticketRows(P.mode==='set'?setAlts:spreadAlts, P.mode!=='set', 5)}
     </div>
     <p class="note">실시간 재고 조회는 불가 — 매진이면 대체 번호로.</p>
   </details>
+  ${moreOn?`<details data-more><summary>${moreTitle}</summary>
+    <div class="slip">${ticketRows(P.more, true, 10)}</div>
+  </details>`:''}
   ${distCompareHTML}
   <p class="note">번호 선택은 확률도 당첨금도 바꾸지 못합니다. 5장의 결과가 어떻게 흩어지는지만 고릅니다.</p>
 </section>`;
@@ -619,17 +642,23 @@ function lastWeekLotto(L){
   const spareRows=L.prevSpares.map((x,i)=>`<tr class="${x.g?'win':''}"><td class="rk">${i+6}</td>
     <td><span class="balls">${x.c.map(n=>ball(n, L.last.n.includes(n)||n===L.last.b)).join('')}</span></td>
     <td class="num">${x.hit}개${(x.bonus&&x.hit===5)?'+보너스':''} ${x.g?`<span class="tag sig">${GRADE[x.g]}</span>`:'<span class="tag noi">미당첨</span>'}</td></tr>`).join('');
+  /* 그 주에 11~20번이 있었으면(1254회부터) 같이 채점해 보인다 — 없던 주는 아무것도 보이지 않는다 */
+  const prevMore=L.prevMore||[];
+  const moreRows=prevMore.map((x,i)=>`<tr class="${x.g?'win':''}"><td class="rk">${i+11}</td>
+    <td><span class="balls">${x.c.map(n=>ball(n, L.last.n.includes(n)||n===L.last.b)).join('')}</span></td>
+    <td class="num">${x.hit}개${(x.bonus&&x.hit===5)?'+보너스':''} ${x.g?`<span class="tag sig">${GRADE[x.g]}</span>`:'<span class="tag noi">미당첨</span>'}</td></tr>`).join('');
   const hitBuy=L.prevBuy.filter(x=>x.g>0);
-  const prevSp=!!(L.prevLayout && L.prevLayout.name==='spread');   // 그 주가 갈래 회차면 F~J 는 «예비» 가 아니라 10줄의 나머지
+  const prevSp=!!(L.prevLayout && L.prevLayout.name==='spread');   // 그 주가 갈래 회차면 6~10번은 «예비» 가 아니라 10줄의 나머지
   return `
 <div class="card flat">
   <h3>로또 · ${L.last.r}회</h3>
   <div class="balls" style="padding-bottom:8px">${L.last.n.map(n=>ball(n,true)).join('')}
     <span style="color:var(--ink-40);padding:0 4px">+</span>${ball(L.last.b,true)}</div>
-  <p class="note" style="padding:0 0 8px">산 5장 중 <b>${hitBuy.length}</b> · ${prevSp?'F~J':'예비'} <b>${L.prevSpares.filter(x=>x.g>0).length}</b>
+  <p class="note" style="padding:0 0 8px">산 5장 중 <b>${hitBuy.length}</b> · ${prevSp?'6~10번':'예비'} <b>${L.prevSpares.filter(x=>x.g>0).length}</b>${prevMore.length?` · 11~20번 <b>${prevMore.filter(x=>x.g>0).length}</b>`:''}
     ${hitBuy.length?'· '+hitBuy.map(x=>GRADE[x.g]).join(', '):''}</p>
   <div class="scroll"><table><tr><th>순위</th><th>번호</th><th class="num">결과</th></tr>${buyRows}</table></div>
-  <details><summary>${prevSp?'같이 샀다면(F~J)':'예비였다면(F~J)'}</summary><div class="scroll"><table>${spareRows}</table></div></details>
+  <details><summary>${prevSp?'같이 샀다면(6~10번)':'예비였다면(6~10번)'}</summary><div class="scroll"><table>${spareRows}</table></div></details>
+  ${prevMore.length?`<details><summary>같이 샀다면(11~20번)</summary><div class="scroll"><table>${moreRows}</table></div></details>`:''}
 </div>`;
 }
 function lastWeekPension(P){
@@ -641,6 +670,12 @@ function lastWeekPension(P){
     <td><span class="tk"><span class="bnd" style="font-size:15px">${x.band}</span><span class="bndlabel">조</span>
     ${digits(x.num, x.g>=3&&x.g<=7?Array.from({length:8-x.g},(_,k)=>5-k):(x.g&&x.g!==0?[0,1,2,3,4,5]:null))}</span></td>
     <td class="num">${x.g?`<span class="tag sig">${GRADE[x.g]}</span>`:'<span class="tag noi">미당첨</span>'}</td></tr>`).join('');
+  /* 그 주에 11~20번이 있었으면(345회부터) 같이 채점해 보인다 — 없던 주는 아무것도 보이지 않는다 */
+  const prevMore=P.prevMore||[];
+  const moreRows=prevMore.map((x,i)=>`<tr class="${x.g?'win':''}"><td class="rk">${i+11}</td>
+    <td><span class="tk"><span class="bnd" style="font-size:15px">${x.band}</span><span class="bndlabel">조</span>
+    ${digits(x.num, x.g>=3&&x.g<=7?Array.from({length:8-x.g},(_,k)=>5-k):(x.g&&x.g!==0?[0,1,2,3,4,5]:null))}</span></td>
+    <td class="num">${x.g?`<span class="tag sig">${GRADE[x.g]}</span>`:'<span class="tag noi">미당첨</span>'}</td></tr>`).join('');
   const hitBuy=P.prevBuy.filter(x=>x.g>0);
   return `
 <div class="card flat">
@@ -649,10 +684,11 @@ function lastWeekPension(P){
     <span class="tk"><span class="bnd">${P.last.band}</span><span class="bndlabel">조</span>${digits(P.last.num)}</span>
     <span style="font-size:12px;color:var(--ink-60)">보너스 ${digits(P.last.bonus)}</span>
   </div>
-  <p class="note" style="padding:0 0 8px">산 5장 중 <b>${hitBuy.length}</b> · 예비 <b>${P.prevAlts.filter(x=>x.g>0).length}</b>
+  <p class="note" style="padding:0 0 8px">산 5장 중 <b>${hitBuy.length}</b> · 6~10번 <b>${P.prevAlts.filter(x=>x.g>0).length}</b>${prevMore.length?` · 11~20번 <b>${prevMore.filter(x=>x.g>0).length}</b>`:''}
     ${hitBuy.length?'· '+hitBuy.map(x=>GRADE[x.g]).join(', '):''}</p>
   <div class="scroll"><table><tr><th>순위</th><th>조 · 번호</th><th class="num">결과</th></tr>${buyRows}</table></div>
-  <details><summary>예비였다면(6~10)</summary><div class="scroll"><table>${altRows}</table></div></details>
+  <details><summary>예비였다면(6~10번)</summary><div class="scroll"><table>${altRows}</table></div></details>
+  ${prevMore.length?`<details><summary>같이 샀다면(11~20번)</summary><div class="scroll"><table>${moreRows}</table></div></details>`:''}
 </div>`;
 }
 
@@ -692,20 +728,22 @@ function staleBannerPlaceholder(){
    #lotto/#pension 앵커로 아래 매수 카드까지 바로 스크롤한다. */
 function summaryStrip(L,P,meta){
   const lFirst = L.buy && L.buy[0];
-  const lottoLine = lFirst ? ('A '+lFirst.map(n=>String(n).padStart(2,'0')).join(' ')) : '—';
+  const lottoLine = lFirst ? ('1번 '+lFirst.map(n=>String(n).padStart(2,'0')).join(' ')) : '—';
+  const lottoN = (L.picks||[]).length + (L.more||[]).length;                       // 1~N번 (엔진이 11~20번을 주면 20)
+  const pensionN = (P.buy||[]).length + (P.alts||[]).length + (P.more||[]).length;
   const pFirst = P.buy && P.buy[0];
-  const pensionLine = pFirst ? (pFirst.band+'조 '+pFirst.num) : '—';
+  const pensionLine = pFirst ? ('1번 '+pFirst.band+'조 '+pFirst.num) : '—';
   return `
 <div class="sumstrip">
   <a class="sumrow" href="#lotto">
     <span class="l1"><span class="sumhd">로또 ${L.target}회 · 토 20:35</span>
       <span class="sumchip" data-countdown data-kind="lotto" data-drawymd="${meta.lottoDrawYmd}">계산 중…</span></span>
-    <span class="sumpicks mono">${lottoLine} <span class="sumrest">외 4줄</span></span>
+    <span class="sumpicks mono">${lottoLine} <span class="sumrest">· 1~${lottoN}번</span></span>
   </a>
   <a class="sumrow" href="#pension">
     <span class="l1"><span class="sumhd">연금 ${P.next.ep}회 · 목 19:05</span>
       <span class="sumchip" data-countdown data-kind="pension" data-drawymd="${meta.pensionDrawYmd}">계산 중…</span></span>
-    <span class="sumpicks mono">${pensionLine} <span class="sumrest">외 4장</span></span>
+    <span class="sumpicks mono">${pensionLine} <span class="sumrest">· 1~${pensionN}번</span></span>
   </a>
 </div>`;
 }
@@ -718,7 +756,7 @@ function buildHTML(P,L,meta,honesty,simLotto,simPension){
 
   const week={
     generated:meta.stamp, date:meta.date, weekday:meta.weekday,
-    lotto:{round:L.target, drawDate:lottoDrawYmd, buy:L.buy, target:L.target},
+    lotto:{round:L.target, drawDate:lottoDrawYmd, buy:L.buy, target:L.target},   // 브리핑 안에 심는 작은 blob(week.json 과 별개) — more 는 넣지 않는다
     pension:{round:P.next.ep, drawDate:pensionDrawYmd, mode:P.mode}
   };
   const weekJSON=esc(JSON.stringify(week));
@@ -750,7 +788,7 @@ h3{font-size:14px;font-weight:700;padding:0 0 8px;color:var(--ink-60)}
 .slip-hd{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-60);padding-bottom:6px}
 .slip{display:flex;flex-direction:column;gap:6px}
 .slip-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.slip-k{font-weight:800;font-size:14px;width:16px;flex:none}
+.slip-k{font-weight:800;font-size:14px;min-width:22px;flex:none}
 .slip-meta{font-size:11px;color:var(--ink-60);margin-left:auto}
 .ball{width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
  font-family:var(--f-mono);font-weight:700;font-size:12px;color:#16302B;flex:none}
@@ -1071,7 +1109,7 @@ try{
         '<div class="actions"><button class="btn" type="button" data-act="trade-copy">번호 복사</button>'+
         '<a class="btn" href="./record.html#trade">기록 › 매매 일지</a></div>'+
         hint+back+
-        '<p class="honest">위 A~E 와 별개인 재미용 모의 매매입니다. 어느 줄이든 당첨 확률은 같고, 과거 모양이 다음 추첨을 바꾸지는 않습니다.</p>'};
+        '<p class="honest">위 1~5번과 별개인 재미용 모의 매매입니다. 어느 줄이든 당첨 확률은 같고, 과거 모양이 다음 추첨을 바꾸지는 않습니다.</p>'};
     }
     fetch('./brief/trade-lotto.json').then(function(r){ if(!r.ok) throw new Error('http'); return r.json(); }).then(function(j){
       var out = build(j);
@@ -1148,14 +1186,18 @@ try{
         if(!box) return;
         var arr; try{ arr = JSON.parse(box.getAttribute('data-'+mode)||'[]'); }catch(e){ arr=[]; }
         var hiLast = mode!=='set';
+        var off = box.hasAttribute('data-pension-alts') ? 5 : 0;   // 6~10번
         box.innerHTML = arr.map(function(t,i){
           var num = String(t.num).padStart(6,'0').split('').map(function(c,di){
             return '<span class="dg'+(hiLast&&di===5?' hi':'')+'">'+c+'</span>';
           }).join('');
-          return '<div class="slip-row"><span class="slip-k">'+(i+1)+'</span>'+
+          return '<div class="slip-row"><span class="slip-k">'+(i+1+off)+'</span>'+
             '<span class="tk"><span class="bnd">'+t.band+'</span><span class="bndlabel">조</span>'+num+'</span></div>';
         }).join('');
       });
+      // 11~20번은 분산(spread) 구조 기준이라 세트 모드에서는 숨긴다.
+      var moreBox = document.querySelector('#pension details[data-more]');
+      if(moreBox) moreBox.hidden = (mode==='set');
       // 분산/세트 비교표(§2.2)는 이제 두 구조를 나란히 보여주는 정적 표라 모드에 따라 다시 그리지 않는다.
       // 다만 «샀어요» 상태는 모드마다 items 가 다르므로(C2) 여기서 다시 맞춘다.
       resyncBuyBtns('pension');
@@ -1264,9 +1306,11 @@ try{
     generated:meta.stamp, date:meta.date, weekday:meta.weekday,
     lotto:{round:L.target, drawDate:meta.lottoDrawYmd, buy:L.buy, spares:L.spares, rule:L.rule,
       cover:L.cover, evBuy:L.evBuy, lambda:L.lambda, med52:L.med52, overlapK:L.overlapK,
-      layout:L.layout},
+      layout:L.layout,
+      ...(L.more.length ? {more:L.more, moreLayout:L.moreLayout} : {})},          // r20(PLAN §5): 엔진이 11~20번을 줄 때만 쓴다
     pension:{round:P.next.ep, drawDate:meta.pensionDrawYmd, mode:P.mode, buy:P.buy, alts:P.alts,
-      planSpread:P.planSpread, planSet:P.planSet},
+      planSpread:P.planSpread, planSet:P.planSet,
+      ...(P.more.length ? {more:P.more, moreInfo:P.moreInfo} : {})},
     honesty
   };
   fs.writeFileSync(path.join(OUT,'brief','week.json'), JSON.stringify(weekBlob,null,1));
@@ -1312,14 +1356,16 @@ ${sharedGnav('brief','../')}
     files:[rel(latestPath),rel(archPath),rel(path.join(OUT,'brief','index.html'))],
     pension:{last:P.last.ep, next:P.next.ep, hits:pHit.length,
       hitDetail:pHit.map(x=>`${x.band}조 ${x.num} → ${GRADE[x.g]}`),
-      picks:P.buy.concat(P.alts).map(c=>`${c.band}조 ${c.num}`),   // 앞 5=구매(PENSION_MODE), 뒤 5=대체
+      picks:P.buy.concat(P.alts).map(c=>`${c.band}조 ${c.num}`),   // 앞 5=구매(PENSION_MODE), 뒤 5=대체 (r20 이후에도 정확히 10개)
+      ...(P.more.length ? {more:P.more.map(c=>`${c.band}조 ${c.num}`), moreInfo:P.moreInfo} : {}),   // 11~20번(PLAN §5) — 엔진이 안 주면 쓰지 않는다
       backtest:`${pctS(P.bt.rate)} (기준선 ${pctS(P.bt.base,0)}, p=${P.bt.p.toFixed(3)})`,
       mode:P.mode, rule:P.rule},
     lotto:{last:L.last.r, next:L.target, hits:lHit.length,
       hitDetail:lHit.map(x=>`${x.c.join(',')} → ${GRADE[x.g]}`),
       picks:L.picks.map(c=>c.join(',')),
       rule:L.rule, degraded:L.degraded,
-      layout:L.layout}   // 갈래 배치 구조 실측 {name,from,used,maxOv,pairs,degraded} — check-spread.mjs 가 읽는다(없으면 건너뜀)
+      layout:L.layout,   // 갈래 배치 구조 실측
+      ...(L.more.length ? {more:L.more.map(c=>c.join(',')), moreLayout:L.moreLayout} : {})}   // r20: 11~20번 10줄 + 20줄 구조 실측 — 엔진이 안 주면 쓰지 않는다. 구조 실측 {name,from,used,maxOv,pairs,degraded} — check-spread.mjs 가 읽는다(없으면 건너뜀)
   };
   fs.writeFileSync(path.join(OUT,'brief','latest-summary.json'),JSON.stringify(summary,null,2));
   console.log(JSON.stringify(summary,null,2));
