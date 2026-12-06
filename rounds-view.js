@@ -47,8 +47,28 @@ function ymd(s){ s=String(s||''); return s.length>=8 ? s.slice(0,4)+'.'+s.slice(
 function getJSON(u, fresh){
   return fetch(u, fresh ? {cache:'no-store'} : undefined).then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; });
 }
-function parseLine(s){ return String(s).split(',').map(Number).filter(function(n){ return n>=1 && n<=45; }); }
-function parseTicket(s){ var m=/^(\d+)\s*조\s*(\d{6})$/.exec(String(s).trim()); return m ? {band:Number(m[1]), num:m[2]} : null; }
+function parseLine(s){ // 서로 다른 정수 6개(1..45) 아니면 null
+  if(typeof s!=='string') return null;
+  var p=s.split(','), out=[], i, v, seen={};
+  if(p.length!==6) return null;
+  for(i=0;i<6;i++){
+    if(!/^\s*\d{1,2}\s*$/.test(p[i])) return null;
+    v=Number(p[i]); if(v<1 || v>45 || seen[v]) return null;
+    seen[v]=1; out.push(v);
+  }
+  return out;
+}
+function parseTicket(s){ var m=(typeof s==='string') ? /^([1-5])조 (\d{6})$/.exec(s) : null; return m ? {band:Number(m[1]), num:m[2]} : null; }
+function okCount(n){ return n===5 || n===10 || n===20; }
+function okRound(r){ return Number.isInteger(r) && r>0; }
+var dropped = {lotto:0, pension:0, hist:0};
+function mapAll(arr, fn){ var out=[], i, v; for(i=0;i<arr.length;i++){ v=fn(arr[i]); if(v===null) return null; out.push(v); } return out; }
+function okDraw(d){
+  if(!d || !okRound(d.round) || !Array.isArray(d.numbers) || d.numbers.length!==6 || !Number.isInteger(d.bonus) || d.bonus<1 || d.bonus>45) return false;
+  var seen={}, i, v;
+  for(i=0;i<6;i++){ v=d.numbers[i]; if(!Number.isInteger(v) || v<1 || v>45 || seen[v]) return false; seen[v]=1; }
+  return !seen[d.bonus];
+}
 function quant(sorted, p){ return sorted[Math.min(sorted.length-1, Math.floor(p*sorted.length))]; }
 
 /* ───────── 채점(record.html·pension.html 의 채점기와 같은 규칙) ───────── */
@@ -92,48 +112,58 @@ function lottoCtrl(round, nLines, win){
   maxes.sort(function(a,b){ return a-b; });
   return (ctrlCache[key]={ lo:quant(maxes,0.05), hi:quant(maxes,0.95), maxes:maxes });
 }
-function pensionCtrl(ep, nTix, win){
-  var key='P'+ep+':'+nTix;
+function pensionCtrl(ep, tix, win){
+  // 실제 장 목록의 구조(서로 다른 번호 u개, 끝자리별 번호 수)를 그대로 두고 끝자리 숫자만 0~9 순열로 바꾼다.
+  var seen={}, cnt=[0,0,0,0,0,0,0,0,0,0], u=0, i;
+  for(i=0;i<tix.length;i++){ var nm=tix[i].num; if(!seen[nm]){ seen[nm]=1; u++; cnt[Number(nm.charAt(5))]++; } }
+  var key='P'+ep+':'+u+':'+cnt.join('');
   if(ctrlCache[key]) return ctrlCache[key];
-  var lens=[], t, i, d, rnd, perm, p, mx, L, k, c, digs;
+  var lens=[], t, d, j, p, k, c, rnd, perm, digs, mx, L, nd;
   for(t=0;t<NCTRL;t++){
-    rnd=mb(ep*1000+t); mx=0; perm=[];
-    for(i=0;i<nTix;i++){
-      if(i%10===0){ // 끝자리 0~9 를 한 번씩 섞어 쓴다(구조 맞춤)
-        perm=[0,1,2,3,4,5,6,7,8,9];
-        for(p=9;p>0;p--){ k=Math.floor(rnd()*(p+1)); c=perm[p]; perm[p]=perm[k]; perm[k]=c; }
+    rnd=mb(ep*1000+t); mx=0; perm=[0,1,2,3,4,5,6,7,8,9];
+    for(p=9;p>0;p--){ k=Math.floor(rnd()*(p+1)); c=perm[p]; perm[p]=perm[k]; perm[k]=c; }
+    for(d=0;d<10;d++){
+      nd=String(perm[d]);
+      for(j=0;j<cnt[d];j++){
+        digs=''; for(i=0;i<5;i++) digs+=String(Math.floor(rnd()*10));
+        L=suffixLen(digs+nd, win);
+        if(L>mx) mx=L;
       }
-      digs=String(perm[i%10]);
-      for(d=0;d<5;d++) digs=String(Math.floor(rnd()*10))+digs;
-      L=suffixLen(digs,win);
-      if(L>mx) mx=L;
     }
     lens.push(mx);
   }
   lens.sort(function(a,b){ return a-b; });
-  return (ctrlCache[key]={ lo:quant(lens,0.05), hi:quant(lens,0.95), maxes:lens });
+  return (ctrlCache[key]={ lo:quant(lens,0.05), hi:quant(lens,0.95), maxes:lens, u:u });
 }
 function atLeast(sorted, v){ var c=0, i; for(i=0;i<sorted.length;i++) if(sorted[i]>=v) c++; return c; }
 
 /* ───────── 줄 모으기 ───────── */
 function lottoEntries(){
   var map={}, i, r, row;
+  var bad=0, ls;
   if(S.simL && Array.isArray(S.simL.rows)) S.simL.rows.forEach(function(x){
-    if(x && x.round!=null && Array.isArray(x.picks)) map[x.round]={ r:x.round, lines:x.picks.map(parseLine), src:'sim' };
+    ls = (x && okRound(x.round) && Array.isArray(x.picks) && okCount(x.picks.length)) ? mapAll(x.picks, parseLine) : null;
+    if(ls) map[x.round]={ r:x.round, lines:ls, src:'sim' }; else bad++;
   });
   if(S.log && S.log.lotto && Array.isArray(S.log.lotto.rows)) S.log.lotto.rows.forEach(function(x){
-    if(x && x.r!=null && Array.isArray(x.lines) && x.lines.length) map[x.r]={ r:x.r, lines:x.lines.map(parseLine), src:x.late ? 'late' : 'log' };
+    ls = (x && okRound(x.r) && Array.isArray(x.lines) && okCount(x.lines.length)) ? mapAll(x.lines, parseLine) : null;
+    if(ls) map[x.r]={ r:x.r, lines:ls, src:x.late===true ? 'late' : 'log' }; else bad++;
   });
+  if(bad!==dropped.lotto){ dropped.lotto=bad; if(window.console) console.warn('rounds-view: 형식이 맞지 않아 건너뛴 로또 추천 행 '+bad+'개'); }
   return map;
 }
 function pensionEntries(){
   var map={};
+  var bad=0, ts;
   if(S.simP && Array.isArray(S.simP.rows)) S.simP.rows.forEach(function(x){
-    if(x && x.round!=null && Array.isArray(x.picks)) map[x.round]={ r:x.round, tix:x.picks.map(parseTicket).filter(Boolean), src:'sim' };
+    ts = (x && okRound(x.round) && Array.isArray(x.picks) && okCount(x.picks.length)) ? mapAll(x.picks, parseTicket) : null;
+    if(ts) map[x.round]={ r:x.round, tix:ts, src:'sim' }; else bad++;
   });
   if(S.log && S.log.pension && Array.isArray(S.log.pension.rows)) S.log.pension.rows.forEach(function(x){
-    if(x && x.r!=null && Array.isArray(x.tickets) && x.tickets.length) map[x.r]={ r:x.r, tix:x.tickets.map(parseTicket).filter(Boolean), src:x.late ? 'late' : 'log' };
+    ts = (x && okRound(x.r) && Array.isArray(x.tickets) && okCount(x.tickets.length)) ? mapAll(x.tickets, parseTicket) : null;
+    if(ts) map[x.r]={ r:x.r, tix:ts, src:x.late===true ? 'late' : 'log' }; else bad++;
   });
+  if(bad!==dropped.pension){ dropped.pension=bad; if(window.console) console.warn('rounds-view: 형식이 맞지 않아 건너뛴 연금 추천 행 '+bad+'개'); }
   return map;
 }
 function srcTag(src){
@@ -141,9 +171,9 @@ function srcTag(src){
   if(src==='late') return '<span class="tag sig">늦은 기록</span>';
   return '<span class="tag noi">재현(가정)</span>';
 }
-function groupLabel(i, n){
+function groupLabel(i, n, pending){
   if(n===5) return '';
-  if(i===0) return '1~5번 이번 주 구매';
+  if(i===0) return pending ? '1~5번 이번 주 구매' : '1~5번 구매';
   if(i===5) return n>=10 ? '6~10번' : '';
   if(i===10 && n>10) return '11~'+n+'번';
   return '';
@@ -152,7 +182,7 @@ function groupLabel(i, n){
 /* ───────── 로또 카드 ───────── */
 function lottoLineRow(line, i, n, d){
   var hit = d ? d.n : null, h='';
-  var lab=groupLabel(i,n);
+  var lab=groupLabel(i,n,!d);
   if(lab) h+='<div class="rvgrp">'+lab+'</div>';
   var balls=line.map(function(x){
     if(!d) return ball(x);
@@ -173,6 +203,9 @@ function lottoCard(e, open){
   var d=S.LD ? S.LD[e.r] : null, n=e.lines.length;
   var head='<div class="whead"><div><div class="wk">'+e.r+'회</div><div class="wksub">'+(d ? '추첨 '+ymd(d.date) : '추첨 대기')+' · '+n+'줄</div></div>'+srcTag(e.src)+'</div>';
   var win='', sum='';
+  var used={}, U=0;
+  e.lines.forEach(function(L){ L.forEach(function(x){ if(!used[x]){ used[x]=1; U++; } }); });
+  var useP='<p class="rvsum">이 '+n+'줄이 쓴 번호 <b>'+U+'개</b>(45개 중)'+(d && U===45 ? ' · 1~45를 모두 써서 당첨번호 6개가 모두 어느 줄엔가 들어 있음' : '')+'</p>';
   if(d){
     win='<div class="rvwin"><span class="rvlab">당첨번호</span><span class="balls">'+d.n.map(function(x){ return ball(x); }).join('')+'<span class="rvplus">+</span>'+ball(d.b,'bon2')+'</span></div>';
     var K=0, M=0, seen={}, X=0, i, j, m;
@@ -182,9 +215,10 @@ function lottoCard(e, open){
     });
     for(j=0;j<6;j++) if(!seen[d.n[j]]) X++;
     var c=lottoCtrl(e.r, n, d.n);
-    sum='<p class="rvsum">당첨번호 6개가 <b>'+n+'줄 중 '+K+'줄</b>에 들어 있음 · 한 줄 최대 <b>'+M+'개</b> · 추천에 없던 당첨번호 <b>'+X+'개</b></p>'+
+    sum=useP+'<p class="rvsum">당첨번호 6개가 <b>'+n+'줄 중 '+K+'줄</b>에 들어 있음 · 한 줄 최대 <b>'+M+'개</b> · 추천에 없던 당첨번호 <b>'+X+'개</b></p>'+
       '<p class="rvctrl">같은 회차 무작위 '+n+'줄 '+nf(NCTRL)+'벌: 한 줄 최대 가운데 90% <b>'+c.lo+'~'+c.hi+'개</b> · '+nf(NCTRL)+'벌 중 '+nf(atLeast(c.maxes,M))+'벌이 같거나 더 많이 모음</p>';
   }
+  if(!d) sum=useP;
   var rows=e.lines.map(function(L,i){ return lottoLineRow(L,i,n,d); }).join('');
   return '<div class="weekcard rvcard">'+head+win+sum+
     '<details class="rvlines"'+(open?' open':'')+'><summary>줄 보기 ('+n+'줄)</summary><div class="rvlist">'+rows+'</div></details></div>';
@@ -192,7 +226,7 @@ function lottoCard(e, open){
 
 /* ───────── 연금 카드 ───────── */
 function pensionRow(t, i, n, rd){
-  var lab=groupLabel(i,n), h='';
+  var lab=groupLabel(i,n,!rd), h='';
   if(lab) h+='<div class="rvgrp">'+lab+'</div>';
   var L = rd ? suffixLen(t.num, rd.num) : 0;
   var digs=t.num.split('').map(function(c,j){ return '<span class="dg'+(rd && L>0 && j>=6-L ? ' hi' : '')+'">'+c+'</span>'; }).join('');
@@ -212,11 +246,11 @@ function pensionCard(e, open){
     var wd=rd.num.split('').map(function(c){ return '<span class="dg hi">'+c+'</span>'; }).join('');
     win='<div class="rvwin"><span class="rvlab">당첨번호</span><span class="tk"><span class="bnd">'+rd.band+'</span>'+wd+'</span></div>'+
       '<div class="rvwin"><span class="rvlab">보너스</span><span class="tk">'+rd.bonus.split('').map(function(c){ return '<span class="dg">'+c+'</span>'; }).join('')+'</span></div>';
-    var best=0, any=0;
-    e.tix.forEach(function(t){ var L=suffixLen(t.num, rd.num); if(L>best) best=L; if(L>0) any++; });
-    var c=pensionCtrl(e.r, n, rd.num);
-    sum='<p class="rvsum">끝에서부터 가장 길게 맞힌 자리 수 <b>'+best+'자리</b> · '+n+'장 중 끝 1자리 이상 맞은 장 <b>'+any+'장</b></p>'+
-      '<p class="rvctrl">같은 회차 무작위 '+n+'장 '+nf(NCTRL)+'벌(끝자리는 서로 다르게 맞춤): 가장 길게 맞힌 자리 수 가운데 90% <b>'+c.lo+'~'+c.hi+'자리</b> · '+nf(NCTRL)+'벌 중 '+nf(atLeast(c.maxes,best))+'벌이 같거나 더 길게 맞힘</p>';
+    var best=0;
+    e.tix.forEach(function(t){ var L=suffixLen(t.num, rd.num); if(L>best) best=L; });
+    var c=pensionCtrl(e.r, e.tix, rd.num);
+    sum='<p class="rvsum">끝에서부터 가장 길게 맞힌 자리 수 <b>'+best+'자리</b></p>'+
+      '<p class="rvctrl">같은 회차 무작위 '+n+'장 '+nf(NCTRL)+'벌(서로 다른 번호 '+c.u+'개 · 끝자리 구성은 실제와 같게): 가장 길게 맞힌 자리 수 가운데 90% <b>'+c.lo+'~'+c.hi+'자리</b> · '+nf(NCTRL)+'벌 중 '+nf(atLeast(c.maxes,best))+'벌이 같거나 더 길게 맞힘</p>';
   }
   var rows=e.tix.map(function(t,i){ return pensionRow(t,i,n,rd); }).join('');
   return '<div class="weekcard rvcard">'+head+win+sum+
@@ -233,7 +267,7 @@ function renderRounds(){
   var h='<div class="rvtabs" role="group" aria-label="복권 종류">'+
     '<button class="btn" type="button" data-kind="lotto" aria-pressed="'+(isL?'true':'false')+'">로또</button>'+
     '<button class="btn" type="button" data-kind="pension" aria-pressed="'+(isL?'false':'true')+'">연금복권</button></div>';
-  h+='<p class="note">10줄·20줄 배치는 1~45를 모두 쓰므로 당첨번호 6개는 늘 어느 줄엔가 들어 있습니다. 당첨은 그 6개 중 <b>3개 이상이 한 줄에 모여야</b> 납니다.</p>';
+  if(isL) h+='<p class="note">당첨은 당첨번호 6개 중 <b>3개 이상이 한 줄에 모여야</b> 납니다.</p>';
   if(!(S.log && ((isL && S.log.lotto) || (!isL && S.log.pension)))){
     h+='<p class="note">추첨 전 기록은 자동 실행이 쌓기 시작하면 보입니다. 지금 보이는 줄은 그 회차 직전까지의 자료로 다시 만든 <b>재현(가정)</b>입니다.</p>';
   }
@@ -243,7 +277,7 @@ function renderRounds(){
     body.innerHTML=h; wire(); return;
   }
   var shown=Math.min(S.shown, keys.length);
-  h+='<div class="weeklist">'+keys.slice(0,shown).map(function(r,i){ return isL ? lottoCard(map[r], i===0) : pensionCard(map[r], i===0); }).join('')+'</div>';
+  h+='<div class="weeklist">'+keys.slice(0,shown).map(function(r,i){ try{ return isL ? lottoCard(map[r], i===0) : pensionCard(map[r], i===0); }catch(e){ if(window.console) console.warn('rounds-view card', r, e); return ''; } }).join('')+'</div>';
   if(shown<keys.length) h+='<div class="btnrow"><button class="btn" type="button" id="rvMore">더 보기 ('+(keys.length-shown)+'회차 남음)</button></div>';
   body.innerHTML=h;
   wire();
@@ -358,10 +392,8 @@ function renderFlow(){
   var next=S.lLatest+1, k=S.k, rule=S.rule;
   var picks=pickFor(rule,next,k), asc=picks.slice().sort(function(a,b){ return a-b; });
   var sVal=backS(rule,k), ctl=backCtrl(k);
-  var above=0, i;
-  for(i=0;i<ctl.sums.length;i++) if(ctl.sums[i]>sVal) above++;
-  var place = above+1;
-  var placeTxt = place>NCTRL ? nf(NCTRL)+'벌 모두보다 적음' : nf(NCTRL)+'벌 중';
+  var more=0, same=0, less=0, i;
+  for(i=0;i<ctl.sums.length;i++){ if(ctl.sums[i]>sVal) more++; else if(ctl.sums[i]===sVal) same++; else less++; }
   var h='<p class="note">지난 당첨번호를 엮어 번호를 추려 보는 도구입니다. 과거 기록일 뿐 <b>다음 추첨과 이어진다는 근거가 아닙니다</b>. 보너스 번호는 쓰지 않습니다.</p>';
   h+='<div class="card flat">';
   h+='<div class="rvlab2">추리는 규칙</div><div class="rvrules" role="group" aria-label="추리는 규칙">'+RULES.map(function(r,j){
@@ -390,8 +422,8 @@ function renderFlow(){
   h+='<h3>지난 '+BACK_ROUNDS+'회 이 규칙으로 추렸다면 <span class="sub">'+(S.lLatest-BACK_ROUNDS+1)+'~'+S.lLatest+'회, 회차마다 그 직전 회차까지의 자료만 사용</span></h3>';
   h+='<div class="kpi" id="rvBack"><div><div class="k">당첨번호가 모두</div><div class="v">'+sVal+'개</div><div class="s">'+BACK_ROUNDS+'회 × 6개 중 들어감</div></div>'+
      '<div><div class="k">같은 개수 무작위</div><div class="v" style="font-size:19px">'+ctl.lo+'~'+ctl.hi+'개</div><div class="s">'+nf(NCTRL)+'벌 가운데 90%</div></div>'+
-     '<div><div class="k">대조군 순위</div><div class="v" style="font-size:19px">'+(place>NCTRL?'꼴찌 아래':place+'위')+'</div><div class="s">'+placeTxt+'</div></div></div>';
-  h+='<p class="note">대조군 '+nf(NCTRL)+'벌: 회차마다 1~45 가운데 '+k+'개를 무작위로 골라 같은 방식으로 센 합계입니다. 대조군과 비슷하면 이 규칙이 한 일은 없습니다.</p>';
+     '<div><div class="k">'+nf(NCTRL)+'벌 중</div><div class="v" style="font-size:17px">더 많이 '+more+'벌</div><div class="s">같은 '+same+'벌 · 더 적은 '+less+'벌</div></div></div>';
+  h+='<p class="note">대조군 '+nf(NCTRL)+'벌: 회차마다 1~45 가운데 '+k+'개를 무작위로 골라 같은 방식으로 센 합계입니다. 같은 값은 따로 셉니다. 대조군과 비슷하면 이 규칙이 한 일은 없습니다.</p>';
   h+='</div>';
 
   h+='<h3>최근 '+BOARD_ROUNDS+'회 흐름 보드 <span class="sub">● 당첨번호 · ○ 보너스 · 굵은 열 = 위에서 추린 번호 · 옆으로 밀어서 보기</span></h3>'+boardHTML(asc);
@@ -462,12 +494,16 @@ function start(){
                 getJSON('./brief/sim-lotto.json'), getJSON('./brief/sim-pension.json'), getJSON('./brief/latest-summary.json', true) ]).then(function(r){
     var lh=r[0], ph=r[1];
     if(lh && Array.isArray(lh.draws)){
-      S.LD={}; lh.draws.forEach(function(d){ S.LD[d.round]={ n:d.numbers, b:d.bonus, date:d.date }; if(d.round>S.lLatest) S.lLatest=d.round; });
+      S.LD={}; lh.draws.forEach(function(d){
+        if(okDraw(d)){ S.LD[d.round]={ n:d.numbers.slice(), b:d.bonus, date:String(d.date||'') }; if(d.round>S.lLatest) S.lLatest=d.round; } else dropped.hist++;
+      });
     }
     var prow = Array.isArray(ph) ? ph : (ph && Array.isArray(ph.rounds) ? ph.rounds : null);
     if(prow){
-      S.PD={}; prow.forEach(function(x){ if(x && x.ep!=null){ S.PD[x.ep]={ num:String(x.num).padStart(6,'0'), bonus:String(x.bonus).padStart(6,'0'), band:Number(x.band), date:x.date }; if(x.ep>S.pLatest) S.pLatest=x.ep; } });
+      S.PD={}; prow.forEach(function(x){ var n6=x ? String(x.num).padStart(6,'0') : '', b6=x ? String(x.bonus).padStart(6,'0') : '';
+        if(x && okRound(x.ep) && /^\d{6}$/.test(n6) && /^\d{6}$/.test(b6) && [1,2,3,4,5].indexOf(Number(x.band))>=0){ S.PD[x.ep]={ num:n6, bonus:b6, band:Number(x.band), date:String(x.date||'') }; if(x.ep>S.pLatest) S.pLatest=x.ep; } else dropped.hist++; });
     }
+    if(dropped.hist && window.console) console.warn('rounds-view: 형식이 맞지 않아 건너뛴 당첨번호 행 '+dropped.hist+'개');
     S.log = (r[2] && r[2].kind==='rec-log') ? r[2] : null;
     S.simL=r[3]; S.simP=r[4]; S.summary=r[5];
     try{ renderRounds(); }catch(e){ var b=$('roundsBody'); if(b) b.innerHTML='<p class="note">회차별 추천을 그리지 못했습니다.</p>'; if(window.console) console.warn('rounds-view', e); }
