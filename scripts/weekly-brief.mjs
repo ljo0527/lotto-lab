@@ -364,6 +364,7 @@ async function readLotto(browser, base, pension, lotto){
       target:W.round, picks:W.combos, buy:buy5, spares:spares5,
       rule: W.rule || (W.portfolio ? 'portfolio' : 'legacy'), degraded: W.portfolio ? !!W.portfolio.degraded : null,
       layout: W.layout || null, prevLayout: prev.layout || null,   // 갈래 배치(index.html LAYOUT_RULES) — 옛 index.html 이면 null
+      moreWon: (Array.isArray(W.more) && typeof everWon==='function') ? W.more.filter(c=>everWon(c)).length : 0,   // 11~20번 중 역대 1등 조합인 줄 수(제목에 이유로만 쓴다, 계약 필드 아님)
       more: Array.isArray(W.more) ? W.more : [], moreLayout: W.moreLayout || null,   // r20(PLAN §3): 11~20번 10줄 + 20줄 구조 실측. 엔진이 안 주면 []·null
       prevMoreLayout: prev.moreLayout || null,
       prevPicks: graded, prevBuy:prevBuyGraded, prevSpares:prevSparesGraded, prevMore:prevMoreGraded, prevTarget:prev.round,
@@ -525,7 +526,7 @@ function lottoBuyCard(L, meta, honesty){
   const ML=L.moreLayout;
   const moreTitle=!moreOn ? ''
     : !ML ? '11~20번 — 1~10번과 함께 20줄'
-    : ML.degraded ? `11~20번 — 1~10번과 함께 20줄 · 쓴 번호 ${ML.used}개 · 번호마다 ${ML.minUse}~${ML.maxUse}회 씀 · 최대 겹침 ${ML.maxOv}개 (이번 주는 일부 조건 미달)`
+    : ML.degraded ? `11~20번 — 1~10번과 함께 20줄 · 쓴 번호 ${ML.used}개 · 번호마다 ${ML.minUse}~${ML.maxUse}회 씀 · 최대 겹침 ${ML.maxOv}개${(L.layout&&L.layout.degraded)?' · 1~10번이 구조를 다 못 지킴':''}${L.moreWon>0?` · 11~20번에 역대 1등 조합 ${L.moreWon}줄`:''} (이번 주는 일부 조건 미달)`
     : '11~20번 — 1~10번과 같이 20줄을 사면 45개 번호를 모두 2~3번씩 씀 · 어느 두 줄도 번호 2개 이상 겹치지 않음';
   const drawYmd=meta.lottoDrawYmd;
   const copyText=[`로또 6/45 제${L.target}회 (${mmdd(drawYmd)} ${wdOf(drawYmd)})`,
@@ -597,7 +598,7 @@ function pensionBuyCard(P, meta){
   const moreTitle=!moreOn ? ''
     : !MI ? '11~20번 — 1~10번과 함께 20장'
     : MI.degraded ? `11~20번 — 1~10번과 함께 20장 · 끝자리 ${MI.lastDigits}가지 · 끝 2자리 겹침 ${MI.sfx2}쌍 (이번 주는 일부 조건 미달)`
-    : '11~20번 — 1~10번과 함께 20장 · 끝자리 0~9를 모두 씀 · 번호들의 끝 2자리가 서로 겹치지 않음';
+    : '11~20번 — 1~10번과 함께 20장 · 끝자리 0~9를 모두 씀 · 서로 다른 번호 15개의 끝 2자리가 모두 다름';
   const copyText=(mode,list)=>[`연금복권720+ 제${P.next.ep}회 (${mmdd(drawYmd)} ${wdOf(drawYmd)}) — ${mode==='set'?'세트':'분산'}`,
     ...(list||[]).map((t,i)=>`${i+1} ${t.band}조 ${t.num}`)].join('\\n');
 
@@ -743,7 +744,7 @@ function summaryStrip(L,P,meta){
   <a class="sumrow" href="#pension">
     <span class="l1"><span class="sumhd">연금 ${P.next.ep}회 · 목 19:05</span>
       <span class="sumchip" data-countdown data-kind="pension" data-drawymd="${meta.pensionDrawYmd}">계산 중…</span></span>
-    <span class="sumpicks mono">${pensionLine} <span class="sumrest">· 1~${pensionN}번</span></span>
+    <span class="sumpicks mono">${pensionLine} <span class="sumrest" data-pension-n data-n-spread="· 1~${pensionN}번" data-n-set="· 1~10번">· 1~${pensionN}번</span></span>
   </a>
 </div>`;
 }
@@ -1195,6 +1196,8 @@ try{
             '<span class="tk"><span class="bnd">'+t.band+'</span><span class="bndlabel">조</span>'+num+'</span></div>';
         }).join('');
       });
+      var nEl = document.querySelector('[data-pension-n]');   // 요약 띠: 세트 모드에서는 11~20번이 없으므로 1~10번
+      if(nEl) nEl.textContent = nEl.getAttribute(mode==='set' ? 'data-n-set' : 'data-n-spread');
       // 11~20번은 분산(spread) 구조 기준이라 세트 모드에서는 숨긴다.
       var moreBox = document.querySelector('#pension details[data-more]');
       if(moreBox) moreBox.hidden = (mode==='set');
@@ -1354,14 +1357,16 @@ ${sharedGnav('brief','../')}
   const summary={
     date:meta.date, seconds:Math.round((Date.now()-t0)/1000),
     files:[rel(latestPath),rel(archPath),rel(path.join(OUT,'brief','index.html'))],
-    pension:{last:P.last.ep, next:P.next.ep, hits:pHit.length,
+    pension:{last:P.last.ep, next:P.next.ep, hits:pHit.length,   // hits·hitDetail 은 1~10번 기준 그대로(r20 이후에도). 11~20번이 있던 주에만 hitsMore·hitDetailMore 를 따로 더한다
       hitDetail:pHit.map(x=>`${x.band}조 ${x.num} → ${GRADE[x.g]}`),
+      ...((P.prevMore||[]).length ? {hitsMore:P.prevMore.filter(x=>x.g>0).length, hitDetailMore:P.prevMore.filter(x=>x.g>0).map(x=>`${x.band}조 ${x.num} → ${GRADE[x.g]}`)} : {}),
       picks:P.buy.concat(P.alts).map(c=>`${c.band}조 ${c.num}`),   // 앞 5=구매(PENSION_MODE), 뒤 5=대체 (r20 이후에도 정확히 10개)
       ...(P.more.length ? {more:P.more.map(c=>`${c.band}조 ${c.num}`), moreInfo:P.moreInfo} : {}),   // 11~20번(PLAN §5) — 엔진이 안 주면 쓰지 않는다
       backtest:`${pctS(P.bt.rate)} (기준선 ${pctS(P.bt.base,0)}, p=${P.bt.p.toFixed(3)})`,
       mode:P.mode, rule:P.rule},
-    lotto:{last:L.last.r, next:L.target, hits:lHit.length,
+    lotto:{last:L.last.r, next:L.target, hits:lHit.length,   // hits·hitDetail 은 1~10번 기준 그대로(r20 이후에도). 11~20번이 있던 주에만 hitsMore·hitDetailMore 를 따로 더한다
       hitDetail:lHit.map(x=>`${x.c.join(',')} → ${GRADE[x.g]}`),
+      ...((L.prevMore||[]).length ? {hitsMore:L.prevMore.filter(x=>x.g>0).length, hitDetailMore:L.prevMore.filter(x=>x.g>0).map(x=>`${x.c.join(',')} → ${GRADE[x.g]}`)} : {}),
       picks:L.picks.map(c=>c.join(',')),
       rule:L.rule, degraded:L.degraded,
       layout:L.layout,   // 갈래 배치 구조 실측
