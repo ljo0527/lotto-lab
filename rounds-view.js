@@ -147,7 +147,7 @@ function lottoEntries(){
   });
   if(S.log && S.log.lotto && Array.isArray(S.log.lotto.rows)) S.log.lotto.rows.forEach(function(x){
     ls = (x && okRound(x.r) && Array.isArray(x.lines) && okCount(x.lines.length)) ? mapAll(x.lines, parseLine) : null;
-    if(ls) map[x.r]={ r:x.r, lines:ls, src:x.late===true ? 'late' : 'log' }; else bad++;
+    if(ls) map[x.r]={ r:x.r, lines:ls, src:x.late===true ? 'late' : (x.src==='git' ? 'git' : 'log') }; else bad++;
   });
   if(bad!==dropped.lotto){ dropped.lotto=bad; if(window.console) console.warn('rounds-view: 형식이 맞지 않아 건너뛴 로또 추천 행 '+bad+'개'); }
   return map;
@@ -161,13 +161,14 @@ function pensionEntries(){
   });
   if(S.log && S.log.pension && Array.isArray(S.log.pension.rows)) S.log.pension.rows.forEach(function(x){
     ts = (x && okRound(x.r) && Array.isArray(x.tickets) && okCount(x.tickets.length)) ? mapAll(x.tickets, parseTicket) : null;
-    if(ts) map[x.r]={ r:x.r, tix:ts, src:x.late===true ? 'late' : 'log' }; else bad++;
+    if(ts) map[x.r]={ r:x.r, tix:ts, src:x.late===true ? 'late' : (x.src==='git' ? 'git' : 'log') }; else bad++;
   });
   if(bad!==dropped.pension){ dropped.pension=bad; if(window.console) console.warn('rounds-view: 형식이 맞지 않아 건너뛴 연금 추천 행 '+bad+'개'); }
   return map;
 }
 function srcTag(src){
   if(src==='log') return '<span class="tag ok">추첨 전 기록</span>';
+  if(src==='git') return '<span class="tag ok" title="git 커밋 시각 기준">게시 기록</span>';
   if(src==='late') return '<span class="tag sig">늦은 기록</span>';
   return '<span class="tag noi">재현(가정)</span>';
 }
