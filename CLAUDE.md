@@ -19,6 +19,8 @@
   - 학습 장부(기록 › 낙첨 분석·학습 실험실): 생성 `learn-ledger` · 독립 검증 `check-learn` · 산출 `brief/learn-lotto.json` · 규격 `docs/learn-ledger.md` · 규칙은 아래 17번
   - 연금 학습 장부(기록 › 연금 낙첨 분석·학습 실험실): 생성 `learn-pension` · 독립 검증 `check-learn-pension` · 산출 `brief/learn-pension.json` · 규격 `docs/learn-pension.md` · 규칙은 아래 19번
   - 당첨금 학습(그림자 인기 모형, 화면 없음): 생성 `pop-learn` · 독립 검증 `check-pop-learn` · 산출 `brief/pop-learn-lotto.json` · 규격 `docs/pop-learn.md` · 규칙은 아래 18번
+  - 추천 20줄·20장(11~20번): 로또 `index.html` 의 `MORE_RULES`·`spreadMore` · 연금 `pension.html` 의 `PENSION_MORE_RULES` · 독립 검증 `check-more` · 규격 `docs/more-picks.md`·`docs/spread-layout.md`·`docs/pension-more.md` · 규칙은 아래 20번
+  - 추천 기록 장부(기록 › 회차별 추천 · 당첨번호): 생성 `rec-log` · 독립 검증 `check-rec-log` · 산출 `brief/rec-log.json` · 화면 `rounds-view.js` · 규격 `docs/rec-log.md` · 규칙은 아래 20번
   - 봇 산출물: `brief/*.json` · 워크플로 사본: `setup/workflows/`
 
 ## 2. 잼족 규칙 (소유자 결정 — 어기지 않는다)
@@ -116,6 +118,15 @@
     - late = 추첨일 0시 KST 뒤에 얼린 행(판매 마감 시각 미확인이라 보수적 [확인 필요]). 일지 규칙(J1~J6·역행·구멍·기존 파일 보호)은 17번과 같다. 정의 상수를 바꾸면 장부를 갈아탄다(규격 §11).
     - **CI**: 당첨금 학습 단계들 뒤 `연금 학습 장부`(id `learnpen`) → `연금 학습 장부 독립 검증`(id `checklearnpen`, `--prev-git HEAD`) → 되돌림 → 끝쪽 실패 표시. 검증기 종료 코드 2(화면 문구·생성기 소스 점검만 실패)는 **되돌리지 않는다** — 되돌리면 그 주가 영영 `missed` 가 된다. 임시 파일 `*.tmp-*` 는 `.gitignore`.
 
+20. **추천 20줄·20장과 추천 기록 장부**(2026-12-06 소유자 결정 · 규격 `docs/more-picks.md`·`docs/rec-log.md`)
+    - **이름은 숫자**: 화면의 줄 이름은 1번~20번(1~5번 = 이번 주 구매 5,000원). 코드 식별자·검증기 내부 메시지의 A~J 는 그대로 둬도 된다. 마크시트 인쇄는 실물 용지 칸(A~E)이라 예외.
+    - **1~10번 불변**: `weeklyPicks().combos`·`pensionWeekly().picks` 는 10개 그대로이고 11~20번은 `more`(+`moreLayout`/`moreInfo`)로만 더한다. `latest-summary.json` 의 `lotto.picks`·`pension.picks` 도 10개 그대로(학습 장부·check-spread 가 정확히 10개를 가정) — 11~20번은 `lotto.more`·`pension.more`.
+    - **11~20번 = 묶음 펼치기**: 로또 1254회~(`MORE_RULES`) 20줄이 모든 번호를 2~3번씩 쓰고 어느 두 줄도 2개 이상 겹치지 않음, 역대 1등 제외, 같은 구조 안에서 u 합 최소. 연금 345회~(`PENSION_MORE_RULES`) 1~5번이 안 쓴 끝자리 5개를 두 장씩(20장에 끝자리 0~9), 서로 다른 번호 끝 2자리 겹침 0. 두 규칙표는 **덧붙이기만**, 탐색 상수는 항목 opts 에만, 결정성 규칙은 16번과 같다. 한 줄의 확률은 바뀌지 않으므로 화면은 구조를 사실로만 적는다(9번).
+    - **추천 기록 장부** `brief/rec-log.json`: 회차마다 게시한 1~N번(로또 lines·연금 tickets, 5·10·20개)을 추첨 전에 덧붙인다. 행은 한 줄 JSON 이고 **이미 쓴 행은 원문 줄 바이트 그대로**(검증기 K4 가 HEAD 원문과 줄 단위 대조). 같은 회차를 다시 계산해 다르면 `::warning` 후 처음 값 유지, 역행·변화 없음은 쓰지 않음. late = 로또 추첨일 20:00 KST, 연금 추첨일 0시 KST(19번과 같은 보수적 기준) 이후.
+    - **씨앗**: 장부 파일이 없을 때 한 번, git 이력의 `brief/latest-summary.json` 판들 중 회차마다 처음 게시된 판을 `src:"git"`(+`sha`, made = 커밋 시각)으로 적는다. 봇이 아닌 초기 커밋은 공개 시각을 보장하지 않으니 화면 배지는 «게시 기록», CI 행은 «추첨 전 기록», late 는 «늦은 기록». 그래서 compute 잡 checkout 은 `fetch-depth: 0` 이고, CI 에서 얕은 클론이면 새 장부를 쓰지 않고 실패한다(씨앗을 영영 잃지 않게).
+    - **기록 화면**(`rounds-view.js`): 장부 행 → 없으면 모의 원장 1~5번(«재현(가정)»). 모든 적중 수치 옆에 같은 회차 무작위 대조군 1,000벌의 실제 결과(연금은 실제 장 구조를 맞춘 대조군). «흐름 · 번호 추리기» 는 회차 R 에 R-1 까지 자료만 쓰고 결과를 대조군 «더 많이 a벌 · 같은 b벌 · 더 적은 c벌» 로만 적는다 — 과거 기록은 «그랬다» 까지.
+    - **CI**: `갈래 배치 독립 검증` 뒤 `20줄 구조 독립 검증`(id `checkmore`) → `추천 기록`(id `reclog`) → `추천 기록 독립 검증`(id `checkreclog`, wrote=true 일 때, `--prev-git HEAD`) → `추천 기록 검증 실패 시 되돌림`, 끝쪽 실패 표시 둘. 앞 셋은 `continue-on-error`. 두 워크플로 사본 `diff -q`(6번).
+
 ## 3. 로컬 검증 (이 PC 한정)
 
 - PATH 에 node 가 없다 → 편집기에 내장된 런타임을 `ELECTRON_RUN_AS_NODE=1` 로 Node 22 처럼 실행한다. 셸마다 부르는 법이 다르다.
@@ -155,6 +166,7 @@
   - 학습 장부: 생성 `$N scripts/learn-ledger.mjs --history lotto-history.json --summary <latest-summary.json> --sim brief/sim-lotto.json --out .lab/out-x/brief/learn-lotto.json [--now <ISO>]` → 검사 `$N scripts/check-learn.mjs --root . --file .lab/out-x/brief/learn-lotto.json --history lotto-history.json --summary <같은 파일> --sim brief/sim-lotto.json [--prev <이전 파일>]`.
   - 당첨금 학습: 생성 `$N scripts/pop-learn.mjs --history lotto-history.json --params brief/rank-params-lotto.json --out .lab/out-x/brief/pop-learn-lotto.json [--now <ISO>]` → 검사 `$N scripts/check-pop-learn.mjs --root . --file <그 파일> --history lotto-history.json --params brief/rank-params-lotto.json`.
   - 완료 기준은 매매 일지와 같다: 생성·검사 exit 0, 멱등(시각·checks 제외 바이트 동일), 다음 주 합성(가짜 회차 → done/pending, 구멍 사본 exit 1·출력 불변).
+- 추천 20줄·추천 기록 장부(20번): 캐시가 필요하면 `lotto-history.json`·`brief/pension-history.json` 을 API 필드명으로 바꾼 구멍 없는 사본을 쓴다(외부 접속 없음). `weekly-brief --out .lab/out-x` → `check-spread` → `check-more --summary … --week … --history lotto-history.json` → `rec-log --out .lab/out-x/brief/rec-log.json …`(`--out` 필수, 빼면 추적 장부를 만든다) → `check-rec-log --root . --file <그 파일> … --prev-git HEAD`(파일은 `--root` 안). 명령 전문은 `docs/rec-log.md`·`docs/more-picks.md`.
 - 연금 학습 장부(19번): 규격 `docs/learn-pension.md` §9.2 의 두 명령(생성 `--out .lab/out-learnpen/brief/learn-pension.json` → 검사 `--prev-git HEAD`). 시험 폴더는 `--root` 안 `.lab/` 아래(밖이면 `--prev-git` 판정이 error). 완료 기준·기준 sha 는 §9.3.
 - 작업 트리(`git worktree`)에서 `.lab` 을 주 저장소로 이어 쓸 때 `.lab/snap.mjs` 는 `--root <작업 트리>` 를 줘야 새 코드가 뜬다.
 - 캐시 `.lab/lab-data.json` 은 낡을 수 있다(파일이 있으면 신선도 검사 없이 그대로 쓴다).
