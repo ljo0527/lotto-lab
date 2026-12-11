@@ -3,7 +3,7 @@
 "from":1000,
 "to":1254,
 "latest":1253,
-"generated":"2026-12-11T06:04:12.094Z",
+"generated":"2026-12-11T13:18:58.149Z",
 "rule":{"name":"portfolio@1243","from":1243,"opts":{"n":5,"maxOv":1,"dz":0.15,"N":1500,"carry":false}},
 "games":5,
 "ticket":1000,

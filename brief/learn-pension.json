@@ -2,7 +2,7 @@
   "v": 1,
   "kind": "learn-pension",
   "ver": "learn-pension-1",
-  "generated": "2026-12-11T06:05:00.132Z",
+  "generated": "2026-12-11T13:19:34.815Z",
   "source": {
     "file": "pension-history.json",
     "latest": 345,
@@ -67,9 +67,9 @@
     ]
   },
   "checks": {
-    "kept": 6,
-    "added": 1,
-    "graded": 1,
+    "kept": 8,
+    "added": 0,
+    "graded": 0,
     "pendingMismatch": [],
     "regradeMismatch": []
   }
