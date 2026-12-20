@@ -2,7 +2,7 @@
   "v": 1,
   "kind": "pop-learn-lotto",
   "ver": "pop-1",
-  "generated": "2026-12-19T17:50:23.333Z",
+  "generated": "2026-12-20T04:31:13.289Z",
   "source": {
     "file": "lotto-history.json",
     "latest": 1255,
@@ -128,9 +128,9 @@
     ]
   },
   "checks": {
-    "kept": 7,
-    "added": 1,
-    "graded": 1,
+    "kept": 9,
+    "added": 0,
+    "graded": 0,
     "pendingMismatch": [],
     "regradeMismatch": []
   }
