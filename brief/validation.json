@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-31T20:04:20.913Z",
+ "generated": "2027-01-01T05:01:22.835Z",
  "window": 300,
  "lotto": {
   "n": 300,
@@ -638,7 +638,7 @@
    "cover1": 194130,
    "buyPAnyExact": 0.1174638369760321,
    "buyPAnyApproxErr": 1.3877787807814457e-17,
-   "coverMs": 12,
+   "coverMs": 19,
    "lineEV1": 499.9999161828245
   }
  },
